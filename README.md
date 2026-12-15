@@ -52,3 +52,8 @@ Security engineering notes:
 - `.github/workflows/quality-security.yml`: Flutter analysis/tests, .NET build, secret scan and PR dependency review.
 
 A successful CI run is required before considering the code build-validated. CI checks are not a penetration test or security certification.
+
+
+## Advanced capabilities catalogue
+
+The mobile app includes an **Advanced** tab with a clearly labelled roadmap catalogue covering IoT and energy monitoring, asset lifecycle and preventive maintenance, multi-building portfolio management, approvals and procurement, QR visitor access, parcel handling, AI-assisted reporting, offline drafts and SJ platform administration. These entries are roadmap descriptions, not active integrations. See [the full capability catalogue and release gates](docs/product/advanced-capabilities.md).
