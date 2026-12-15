@@ -120,16 +120,23 @@ CREATE TABLE IF NOT EXISTS "Notifications" (
 CREATE INDEX IF NOT EXISTS "IX_Notifications_OrganizationId_UserId_ReadAt_CreatedAt" ON "Notifications" ("OrganizationId","UserId","ReadAt","CreatedAt");
 CREATE TABLE IF NOT EXISTS "RegisteredDevices" (
  "Id" uuid PRIMARY KEY, "OrganizationId" uuid NOT NULL REFERENCES "Organizations"("Id"), "BuildingId" uuid NOT NULL REFERENCES "Buildings"("Id"),
- "Name" text NOT NULL, "DeviceType" text NOT NULL, "ExternalDeviceId" text NOT NULL, "LastSeenAt" timestamptz, "IsEnabled" boolean NOT NULL
+ "Name" text NOT NULL, "DeviceType" text NOT NULL, "ExternalDeviceId" text NOT NULL, "SecretHash" text NOT NULL, "LastSequence" bigint NOT NULL DEFAULT 0, "LastSeenAt" timestamptz, "IsEnabled" boolean NOT NULL
 );
 CREATE UNIQUE INDEX IF NOT EXISTS "IX_RegisteredDevices_OrganizationId_ExternalDeviceId" ON "RegisteredDevices" ("OrganizationId","ExternalDeviceId");
+CREATE TABLE IF NOT EXISTS "DeviceTelemetry" (
+ "Id" uuid PRIMARY KEY, "OrganizationId" uuid NOT NULL REFERENCES "Organizations"("Id"), "BuildingId" uuid NOT NULL REFERENCES "Buildings"("Id"),
+ "DeviceId" uuid NOT NULL REFERENCES "RegisteredDevices"("Id"), "Sequence" bigint NOT NULL, "Metric" text NOT NULL, "Value" numeric(18,4) NOT NULL,
+ "Unit" text NOT NULL, "ObservedAt" timestamptz NOT NULL, "ReceivedAt" timestamptz NOT NULL
+);
+CREATE INDEX IF NOT EXISTS "IX_DeviceTelemetry_OrganizationId_DeviceId_ObservedAt" ON "DeviceTelemetry" ("OrganizationId","DeviceId","ObservedAt");
+CREATE UNIQUE INDEX IF NOT EXISTS "IX_DeviceTelemetry_OrganizationId_DeviceId_Sequence_Metric" ON "DeviceTelemetry" ("OrganizationId","DeviceId","Sequence","Metric");
 
 -- Database-enforced tenant isolation. API middleware sets these values on the same
 -- open pooled connection for each authenticated request and resets them in finally.
 DO $$
 DECLARE table_name text;
 BEGIN
- FOREACH table_name IN ARRAY ARRAY['Buildings','BuildingBlocks','BuildingFloors','BuildingUnits','OrganizationMemberships','ChargeRules','ChargeRuns','LedgerEntries','Assets','MaintenanceRequests','Notifications','RegisteredDevices']
+ FOREACH table_name IN ARRAY ARRAY['Buildings','BuildingBlocks','BuildingFloors','BuildingUnits','OrganizationMemberships','ChargeRules','ChargeRuns','LedgerEntries','Assets','MaintenanceRequests','Notifications','DeviceTelemetry']
  LOOP
   EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY',table_name);
   EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY',table_name);
