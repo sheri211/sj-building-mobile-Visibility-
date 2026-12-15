@@ -129,6 +129,7 @@ class ServicesPage extends StatelessWidget {
       const SizedBox(height: 16),
       for (final item in data) ...[ServiceTile(item: item), const SizedBox(height: 10)],
       const BuildingSetupPanel(),
+      const UnitMemberAssignmentPanel(),
       const MaintenanceRequestPanel(),
       const AssetRegistryPanel(),
     ]);
