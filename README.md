@@ -38,3 +38,17 @@ The repository now contains the first Flutter Android application shell. It prov
 6. Extract the artifact ZIP on the Android phone and install the APK. Android may ask permission to install from that file source.
 
 The workflow generates Android platform files, runs Flutter analysis and widget tests, builds a debug APK, and uploads it as a 14-day artifact. A debug APK is for testing, not public distribution.
+
+
+## Security and backend foundation
+
+A first .NET 10 ASP.NET Core API foundation now lives under `backend/SJ.Building.Api`. It currently includes generic problem responses, baseline security headers, HTTPS/HSTS behavior, an IP rate-limit policy and a liveness endpoint. It does **not** yet implement identity, tenant isolation, database access or business operations; it is not production-ready.
+
+Security engineering notes:
+- `SECURITY.md`: vulnerability reporting policy.
+- `docs/security/security-baseline.md`: OWASP-aligned requirements and production verification gates.
+- `docs/research/github-shortlist.md`: reviewed open-source candidates and license decisions.
+- `.github/dependabot.yml`: weekly dependency update proposals.
+- `.github/workflows/quality-security.yml`: Flutter analysis/tests, .NET build, secret scan and PR dependency review.
+
+A successful CI run is required before considering the code build-validated. CI checks are not a penetration test or security certification.
