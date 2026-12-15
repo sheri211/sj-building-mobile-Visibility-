@@ -9,7 +9,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : Ident
  protected override void OnModelCreating(ModelBuilder b){base.OnModelCreating(b);
  b.Entity<AppUser>().Property(x=>x.DisplayName).HasMaxLength(160);
  b.Entity<Organization>().HasIndex(x=>x.Slug).IsUnique();
- b.Entity<Building>().HasIndex(x=>new{x.OrganizationId,x.Name});
+ b.Entity<SJ.Building.Api.Domain.Building>().HasIndex(x=>new{x.OrganizationId,x.Name});
  b.Entity<BuildingBlock>().HasIndex(x=>new{x.OrganizationId,x.BuildingId,x.Name}).IsUnique();
  b.Entity<BuildingFloor>().HasIndex(x=>new{x.OrganizationId,x.BuildingId,x.FloorNumber,x.BlockId}).IsUnique();
  b.Entity<BuildingUnit>().HasIndex(x=>new{x.OrganizationId,x.BuildingId,x.UnitNumber}).IsUnique();
