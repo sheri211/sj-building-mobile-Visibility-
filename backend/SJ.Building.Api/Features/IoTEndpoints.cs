@@ -24,7 +24,7 @@ public static class IoTEndpoints
    if(supplied.Length!=expected.Length||!CryptographicOperations.FixedTimeEquals(supplied,expected))return Results.Unauthorized();
    if(input.Sequence<=0||input.Readings is null||input.Readings.Count is <1 or >64)return Results.BadRequest(new{error="شماره توالی یا تعداد داده‌ها معتبر نیست."});
    if(input.ObservedAt<DateTimeOffset.UtcNow.AddHours(-24)||input.ObservedAt>DateTimeOffset.UtcNow.AddMinutes(5))return Results.BadRequest(new{error="زمان داده خارج از بازه مجاز است."});
-   if(input.Readings.Any(x=>string.IsNullOrWhiteSpace(x.Metric)||x.Metric.Length>64||x.Unit.Length>16)||input.Readings.Select(x=>x.Metric).Distinct(StringComparer.Ordinal).Count()!=input.Readings.Count)return Results.BadRequest(new{error="نام شاخص‌ها باید معتبر و در هر بسته یکتا باشند."});
+   if(input.Readings.Any(x=>string.IsNullOrWhiteSpace(x.Metric)||x.Metric.Length>64||string.IsNullOrWhiteSpace(x.Unit)||x.Unit.Length>16)||input.Readings.Select(x=>x.Metric).Distinct(StringComparer.Ordinal).Count()!=input.Readings.Count)return Results.BadRequest(new{error="نام شاخص‌ها باید معتبر و در هر بسته یکتا باشند."});
    await using var tenant=await PostgresTenantSession.BeginAsync(db,device.OrganizationId,false,context.RequestAborted);
    await using var tx=await db.Database.BeginTransactionAsync(IsolationLevel.Serializable,context.RequestAborted);
    var current=await db.RegisteredDevices.SingleOrDefaultAsync(x=>x.Id==deviceId&&x.OrganizationId==device.OrganizationId&&x.IsEnabled);
