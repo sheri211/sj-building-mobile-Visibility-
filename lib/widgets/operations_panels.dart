@@ -126,7 +126,6 @@ class _MaintenanceRequestPanelState extends State<MaintenanceRequestPanel>{
  }
 
  Future<void> load()async{
-  if(busy)return;
   setState(()=>busy=true);
   try{
    final result=await SjApiClient.instance.getJson('/api/v1/maintenance-requests');
