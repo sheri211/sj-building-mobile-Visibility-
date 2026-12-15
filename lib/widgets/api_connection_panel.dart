@@ -1,3 +1,6 @@
+import 'package:material_ui/material_ui.dart';
+import '../services/sj_api_client.dart';
+
 const bg = Color(0xFF0B0C0D);
 const panel = Color(0xFF15191C);
 const raised = Color(0xFF202529);
@@ -5,9 +8,6 @@ const line = Color(0xFF2B3135);
 const muted = Color(0xFF9BA3A9);
 const white = Color(0xFFE9EAEB);
 const silver = Color(0xFFC5CBD0);
-
-import 'package:material_ui/material_ui.dart';
-import '../services/sj_api_client.dart';
 
 class ApiConnectionPanel extends StatefulWidget {
   const ApiConnectionPanel({super.key});
@@ -147,9 +147,9 @@ class _ApiConnectionPanelState extends State<ApiConnectionPanel> {
       hintStyle: const TextStyle(color: muted, fontSize: 10),
       filled: true,
       fillColor: raised,
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: line)),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: line)),
       enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: line)),
-      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: silver)),
+      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const const BorderSide(color: silver)),
     ),
   );
 }
