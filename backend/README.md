@@ -45,3 +45,9 @@ The UserInvitations and RegisteredDevices tables are intentionally not RLS-prote
 - GET /api/v1/iot/buildings/{buildingId}/devices/{deviceId}/telemetry — staff-only telemetry history.
 - GET /api/v1/company/portfolio — Company Admin portfolio metrics.
 - GET /api/v1/sj/overview — Super Admin platform metrics.
+
+
+### Resident and unit access
+- GET /api/v1/me/units — list the caller's active unit memberships.
+- POST /api/v1/units/{unitId}/members — staff assigns a user who is already an active Resident/Tenant organization member.
+- GET /api/v1/buildings/{buildingId}/units/{unitId}/statement — staff finance roles or a verified unit member only.
