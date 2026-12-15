@@ -1,4 +1,4 @@
-using System.Data;
+using Microsoft.EntityFrameworkCore;
 namespace SJ.Building.Api.Infrastructure;
 public sealed class PostgresTenantSession : IAsyncDisposable
 {
