@@ -1,0 +1,156 @@
+import 'dart:convert';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:http/http.dart' as http;
+
+class SjApiException implements Exception {
+  const SjApiException(this.message, {this.statusCode});
+  final String message;
+  final int? statusCode;
+  @override
+  String toString() => message;
+}
+
+class SjApiSession {
+  const SjApiSession({required this.baseUrl, required this.organizationId, required this.role, required this.displayName});
+  final String baseUrl;
+  final String organizationId;
+  final String role;
+  final String displayName;
+}
+
+class SjApiClient {
+  SjApiClient._();
+  static final SjApiClient instance = SjApiClient._();
+  static const FlutterSecureStorage _storage = FlutterSecureStorage();
+  static const String _baseUrlKey = 'sj.api.base_url';
+  static const String _tokenKey = 'sj.api.access_token';
+  static const String _organizationKey = 'sj.api.organization_id';
+  static const String _roleKey = 'sj.api.role';
+  static const String _displayNameKey = 'sj.api.display_name';
+  final http.Client _http = http.Client();
+
+  Future<String?> savedBaseUrl() => _storage.read(key: _baseUrlKey);
+
+  Future<SjApiSession?> session() async {
+    final token = await _storage.read(key: _tokenKey);
+    if (token == null || token.isEmpty) return null;
+    final base = await _storage.read(key: _baseUrlKey);
+    final org = await _storage.read(key: _organizationKey);
+    if (base == null || org == null) return null;
+    return SjApiSession(
+      baseUrl: base,
+      organizationId: org,
+      role: await _storage.read(key: _roleKey) ?? '',
+      displayName: await _storage.read(key: _displayNameKey) ?? '',
+    );
+  }
+
+  Future<void> login({
+    required String baseUrl,
+    required String userName,
+    required String password,
+    required String organizationId,
+  }) async {
+    final normalized = _validateBaseUrl(baseUrl);
+    final uri = Uri.parse(normalized).resolve('/api/v1/auth/login');
+    final response = await _http
+        .post(uri,
+            headers: const {'Content-Type': 'application/json', 'Accept': 'application/json'},
+            body: jsonEncode({
+              'userName': userName.trim(),
+              'password': password,
+              'organizationId': organizationId.trim(),
+            }))
+        .timeout(const Duration(seconds: 20));
+    final data = _decode(response);
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw SjApiException(_message(data, 'ورود انجام نشد.'), statusCode: response.statusCode);
+    }
+    final token = data['accessToken'] as String?;
+    final user = data['user'] as Map<String, dynamic>?;
+    if (token == null || token.isEmpty || user == null) {
+      throw const SjApiException('پاسخ سرور ناقص است؛ توکن ورود دریافت نشد.');
+    }
+    await _storage.write(key: _baseUrlKey, value: normalized);
+    await _storage.write(key: _tokenKey, value: token);
+    await _storage.write(key: _organizationKey, value: organizationId.trim());
+    await _storage.write(key: _roleKey, value: user['role']?.toString() ?? '');
+    await _storage.write(key: _displayNameKey, value: user['displayName']?.toString() ?? '');
+  }
+
+  Future<dynamic> getJson(String path) => _request('GET', path);
+  Future<dynamic> postJson(String path, Map<String, dynamic> body) => _request('POST', path, body: body);
+  Future<dynamic> patchJson(String path, Map<String, dynamic> body) => _request('PATCH', path, body: body);
+
+  Future<dynamic> _request(String method, String path, {Map<String, dynamic>? body}) async {
+    final base = await _storage.read(key: _baseUrlKey);
+    final token = await _storage.read(key: _tokenKey);
+    if (base == null || token == null) throw const SjApiException('ابتدا به سرور SJ وارد شوید.');
+    final uri = Uri.parse(base).resolve(path.startsWith('/') ? path : '/$path');
+    final headers = {'Accept': 'application/json', 'Content-Type': 'application/json', 'Authorization': 'Bearer $token'};
+    late http.Response response;
+    try {
+      final requestBody = body == null ? null : jsonEncode(body);
+      switch (method) {
+        case 'GET':
+          response = await _http.get(uri, headers: headers).timeout(const Duration(seconds: 20));
+        case 'POST':
+          response = await _http.post(uri, headers: headers, body: requestBody).timeout(const Duration(seconds: 20));
+        case 'PATCH':
+          response = await _http.patch(uri, headers: headers, body: requestBody).timeout(const Duration(seconds: 20));
+        default:
+          throw const SjApiException('روش درخواست پشتیبانی نمی‌شود.');
+      }
+    } on SjApiException {
+      rethrow;
+    } catch (_) {
+      throw const SjApiException('ارتباط با سرور برقرار نشد؛ نشانی سرور و اینترنت را بررسی کنید.');
+    }
+    if (response.statusCode == 401) {
+      await logout();
+      throw const SjApiException('نشست شما منقضی شده است؛ دوباره وارد شوید.', statusCode: 401);
+    }
+    final data = _decode(response);
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw SjApiException(_message(data, 'درخواست ناموفق بود.'), statusCode: response.statusCode);
+    }
+    return data;
+  }
+
+  Future<void> logout() async {
+    await _storage.delete(key: _tokenKey);
+    await _storage.delete(key: _organizationKey);
+    await _storage.delete(key: _roleKey);
+    await _storage.delete(key: _displayNameKey);
+  }
+
+  String _validateBaseUrl(String value) {
+    final uri = Uri.tryParse(value.trim());
+    if (uri == null || !uri.hasAuthority || uri.host.isEmpty || uri.path.isNotEmpty && uri.path != '/') {
+      throw const SjApiException('نشانی سرور معتبر نیست.');
+    }
+    if (uri.scheme != 'https') {
+      throw const SjApiException('برای اتصال امن، نشانی سرور باید با HTTPS شروع شود.');
+    }
+    return 'https://${uri.authority}';
+  }
+
+  Map<String, dynamic> _decode(http.Response response) {
+    if (response.body.isEmpty) return <String, dynamic>{};
+    try {
+      final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+      if (decoded is Map<String, dynamic>) return decoded;
+      if (decoded is List) return {'items': decoded};
+      return {'value': decoded};
+    } catch (_) {
+      return <String, dynamic>{};
+    }
+  }
+
+  String _message(Map<String, dynamic> data, String fallback) {
+    final detail = data['detail']?.toString();
+    final error = data['error']?.toString();
+    final title = data['title']?.toString();
+    return [detail, error, title].where((x) => x != null && x.isNotEmpty).firstOrNull ?? fallback;
+  }
+}
