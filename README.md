@@ -59,6 +59,10 @@ A successful CI run is required before considering the code build-validated. CI 
 The mobile app includes an **Advanced** tab with a clearly labelled roadmap catalogue covering IoT and energy monitoring, asset lifecycle and preventive maintenance, multi-building portfolio management, approvals and procurement, QR visitor access, parcel handling, AI-assisted reporting, offline drafts and SJ platform administration. These entries are roadmap descriptions, not active integrations. See [the full capability catalogue and release gates](docs/product/advanced-capabilities.md).
 
 
+## راهنمای فارسی عملیات اصلی
+
+راهنمای راه‌اندازی، نقش‌ها، دعوت کاربران، ساختمان، شارژ، تعمیرات، تجهیزات هوشمند و محدودیت‌های نسخه فعلی: [راهنمای فارسی](docs/user-guide/core-operations-fa.md).
+
 ## Core operations feature branch
 
 The current core-operations implementation is under the open draft pull request [#7](https://github.com/sheri211/sj-building-mobile-Visibility-/pull/7). It adds Identity/JWT, tenant-scoped building and unit APIs, charge rules and ledger runs, maintenance/assets, company/SJ administration, in-app notifications and device telemetry ingestion. The Flutter app now includes secure login and API-backed operation panels.
