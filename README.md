@@ -1,1 +1,25 @@
-# sj-building-mobile-Visibility-
+# SJ Building
+
+SJ Building is the property-management product of SJ Property Management, initially targeting the Iranian market.
+
+## Targets
+- Android first, with an installable APK for device testing.
+- Flutter client for Android, iOS, Windows, and macOS.
+- ASP.NET Core (.NET 10) backend and PostgreSQL database.
+
+## Product requirements
+- Persian-first interface; English and German localization planned.
+- Multi-tenant organizations and buildings.
+- Role-based access enforced by the backend.
+- Auditable financial records and verified payment states.
+- Explicit offline synchronization and conflict handling.
+- No fake APIs, simulated integrations, or claims of production readiness without verification.
+
+## Core modules
+Buildings and units; residents and memberships; recurring charges and accounting; payments and receipts; maintenance and equipment history; contractors; cleaning tasks; visitors; reservations; board decisions; documents; notifications; imports and reports; SJ platform administration.
+
+## Delivery gates
+A reproducible Android CI build is the first milestone. Production release additionally requires automated tests, tenant-isolation checks, migration validation, security review, backup/restore drills, verified integrations, and deployment validation.
+
+## Repository policy
+Never commit credentials, private keys, production secrets, or real resident financial/personal data.
