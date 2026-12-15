@@ -15,6 +15,8 @@ void main() {
     await tester.tap(find.text('پیشرفته'));
     await tester.pumpAndSettle();
     expect(find.text('امکانات پیشرفته SJ'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('مرکز تجهیزات IoT'), 350, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
     expect(find.text('مرکز تجهیزات IoT'), findsOneWidget);
     expect(find.text('در نقشه توسعه'), findsWidgets);
   });
