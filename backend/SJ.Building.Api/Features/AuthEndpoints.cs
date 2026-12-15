@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.RateLimiting;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.AspNetCore.Identity;
@@ -12,7 +13,7 @@ public static class AuthEndpoints {
  public sealed record InviteRequest(string Email,string Role);
  public sealed record AcceptInviteRequest(string Token,string UserName,string DisplayName,string Password);
  public static IEndpointRouteBuilder MapAuthEndpoints(this IEndpointRouteBuilder app){
- var g=app.MapGroup("/api/v1/auth").WithTags("Authentication");
+ var g=app.MapGroup("/api/v1/auth").WithTags("Authentication").RequireRateLimiting("public-api");
  g.MapPost("/login",async(LoginRequest input,UserManager<AppUser> users,SignInManager<AppUser> signIn,AppDbContext db,JwtTokenService tokens)=>{
  if(string.IsNullOrWhiteSpace(input.UserName)||string.IsNullOrWhiteSpace(input.Password)||input.OrganizationId==Guid.Empty)return Results.BadRequest(new{error="نام کاربری، رمز عبور و شناسه سازمان الزامی است."});
  var user=await users.FindByNameAsync(input.UserName)??await users.FindByEmailAsync(input.UserName);
