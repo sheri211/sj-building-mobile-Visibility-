@@ -35,7 +35,17 @@ class _ApiConnectionPanelState extends State<ApiConnectionPanel> {
   Future<void> _load() async {
     try {
       final saved = await SjApiClient.instance.savedBaseUrl();
-      final session = await SjApiClient.instance.session();
+      var session = await SjApiClient.instance.session();
+      var validationMessage = '';
+      if (session != null) {
+        try {
+          await SjApiClient.instance.validateSession();
+          validationMessage = 'نشست ذخیره‌شده توسط سرور تأیید شد.';
+        } catch (_) {
+          session = null;
+          validationMessage = 'نشست قبلی قابل اعتبارسنجی نیست؛ دوباره وارد شوید یا اتصال سرور را بررسی کنید.';
+        }
+      }
       if (!mounted) return;
       setState(() {
         if (saved != null) base.text = saved;
@@ -43,7 +53,11 @@ class _ApiConnectionPanelState extends State<ApiConnectionPanel> {
           connected = true;
           organization.text = session.organizationId;
           role = session.role;
-          status = 'اتصال قبلی ذخیره شده است؛ اعتبار توکن هنگام درخواست بعدی بررسی می‌شود.';
+          status = validationMessage;
+        } else {
+          connected = false;
+          role = '';
+          status = validationMessage.isEmpty ? status : validationMessage;
         }
       });
     } catch (_) {
