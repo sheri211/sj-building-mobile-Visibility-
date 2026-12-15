@@ -99,7 +99,7 @@ class _MaintenanceRequestPanelState extends State<MaintenanceRequestPanel>{
  @override void dispose(){for(final c in [building,unit,title,description]){c.dispose();}super.dispose();}
  @override Widget build(BuildContext context)=>_panelCard('درخواست تعمیرات','ثبت خرابی و مشاهده درخواست‌های مجاز حساب واردشده',Icons.home_repair_service_outlined,Column(children:[
   _field(building,'شناسه ساختمان (UUID)'),_field(unit,'شناسه واحد (اختیاری)'),_field(title,'عنوان خرابی'),_field(description,'شرح کامل خرابی',maxLines:3),
-  DropdownButtonFormField<String>(value:priority,dropdownColor:_pRaised,decoration:const InputDecoration(labelText:'اولویت',labelStyle:TextStyle(color:_pMuted,fontSize:11)),items:const [DropdownMenuItem(value:'Low',child:Text('کم')),DropdownMenuItem(value:'Normal',child:Text('عادی')),DropdownMenuItem(value:'High',child:Text('زیاد')),DropdownMenuItem(value:'Urgent',child:Text('فوری'))],onChanged:(v)=>setState(()=>priority=v??'Normal')),
+  DropdownButtonFormField<String>(initialValue:priority,dropdownColor:_pRaised,decoration:const InputDecoration(labelText:'اولویت',labelStyle:TextStyle(color:_pMuted,fontSize:11)),items:const [DropdownMenuItem(value:'Low',child:Text('کم')),DropdownMenuItem(value:'Normal',child:Text('عادی')),DropdownMenuItem(value:'High',child:Text('زیاد')),DropdownMenuItem(value:'Urgent',child:Text('فوری'))],onChanged:(v)=>setState(()=>priority=v??'Normal')),
   const SizedBox(height:10),Row(children:[Expanded(child:FilledButton(onPressed:busy?null:submit,child:Text(busy?'در حال ارسال...':'ثبت درخواست'))),const SizedBox(width:8),OutlinedButton(onPressed:busy?null:load,child:const Text('بارگذاری سوابق'))]),
   const SizedBox(height:8),Text(message,style:const TextStyle(color:_pMuted,fontSize:10,height:1.7)),
   for(final r in requests.take(8))ListTile(dense:true,contentPadding:EdgeInsets.zero,title:Text(r['title']?.toString()??'درخواست',style:const TextStyle(color:_pWhite,fontSize:11)),subtitle:Text('وضعیت: ${r['status']??'—'} | اولویت: ${r['priority']??'—'}',style:const TextStyle(color:_pMuted,fontSize:10))),
@@ -122,7 +122,7 @@ class _FinanceOperationsPanelState extends State<FinanceOperationsPanel>{
  }
  Future<void> _run(Future<dynamic> Function() action,String success)async{
   if(busy)return;setState(()=>busy=true);
-  try{final result=await action();if(mounted)setState(()=>message=result is Map?'$success مبلغ کل: ${result['total']??'ثبت شد'}':'$success');}
+  try{final result=await action();if(mounted)setState(()=>message=result is Map?'$success مبلغ کل: ${result['total']??'ثبت شد'}':success);}
   catch(e){if(mounted)setState(()=>message=_apiMessage(e));}
   finally{if(mounted)setState(()=>busy=false);}
  }
