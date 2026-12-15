@@ -86,6 +86,7 @@ app.Use(async (context, next) =>
 });
 app.UseRateLimiter();
 app.UseAuthentication();
+app.UseMiddleware<PostgresTenantContextMiddleware>();
 app.UseAuthorization();
 
 app.MapHealthChecks("/health/live").AllowAnonymous().RequireRateLimiting("public-api");
