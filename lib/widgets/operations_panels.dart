@@ -102,26 +102,124 @@ class MaintenanceRequestPanel extends StatefulWidget {
 class _MaintenanceRequestPanelState extends State<MaintenanceRequestPanel>{
  final building=TextEditingController(),unit=TextEditingController(),title=TextEditingController(),description=TextEditingController();
  String priority='Normal',message='درخواست به سرور ارسال می‌شود و در سوابق قابل پیگیری خواهد بود.';
- bool busy=false;List<Map<String,dynamic>> requests=[];
+ bool busy=false;
+ List<Map<String,dynamic>> requests=[];
+ List<Map<String,dynamic>> staff=[];
+ final Map<String,String> statuses={};
+ final Map<String,String?> assignees={};
+
+ bool get canManage=>_facilityStaffRoles.contains(SjApiClient.instance.sessionState.value?.role);
+
  Future<void> submit()async{
-  if(busy)return;setState(()=>busy=true);
+  if(busy)return;
+  setState(()=>busy=true);
   try{
-   await SjApiClient.instance.postJson('/api/v1/maintenance-requests',{'buildingId':building.text.trim(),'unitId':unit.text.trim().isEmpty?null:unit.text.trim(),'title':title.text.trim(),'description':description.text.trim(),'priority':priority});
+   await SjApiClient.instance.postJson('/api/v1/maintenance-requests',{
+    'buildingId':building.text.trim(),
+    'unitId':unit.text.trim().isEmpty?null:unit.text.trim(),
+    'title':title.text.trim(),'description':description.text.trim(),'priority':priority
+   });
    if(mounted)setState(()=>message='درخواست تعمیرات با موفقیت در سرور ثبت شد.');
    await load();
   }catch(e){if(mounted)setState(()=>message=_apiMessage(e));}
   finally{if(mounted)setState(()=>busy=false);}
  }
+
  Future<void> load()async{
-  try{final result=await SjApiClient.instance.getJson('/api/v1/maintenance-requests');final raw=result is Map?result['items']:result;if(mounted)setState(()=>requests=raw is List?raw.whereType<Map>().map((x)=>Map<String,dynamic>.from(x)).toList():[]);}catch(e){if(mounted)setState(()=>message=_apiMessage(e));}
+  if(busy)return;
+  setState(()=>busy=true);
+  try{
+   final result=await SjApiClient.instance.getJson('/api/v1/maintenance-requests');
+   final raw=result is Map?result['items']:result;
+   final loaded=raw is List?raw.whereType<Map>().map((x)=>Map<String,dynamic>.from(x)).toList():<Map<String,dynamic>>[];
+   List<Map<String,dynamic>> loadedStaff=[];
+   if(canManage){
+    final directory=await SjApiClient.instance.getJson('/api/v1/organization/members');
+    final members=directory is Map?directory['items']:directory;
+    if(members is List)loadedStaff=members.whereType<Map>().map((x)=>Map<String,dynamic>.from(x)).where((x)=>x['role']=='Manager'||x['role']=='Facilities').toList();
+   }
+   if(mounted)setState((){
+    requests=loaded;staff=loadedStaff;
+    for(final item in requests){
+     final id=item['id']?.toString()??'';
+     statuses.putIfAbsent(id,()=>item['status']?.toString()??'Open');
+     assignees.putIfAbsent(id,()=>item['assignedToUserId']?.toString());
+    }
+    message='${requests.length} درخواست قابل مشاهده دریافت شد.';
+   });
+  }catch(e){if(mounted)setState(()=>message=_apiMessage(e));}
+  finally{if(mounted)setState(()=>busy=false);}
  }
+
+ Future<void> updateRequest(Map<String,dynamic> request)async{
+  final id=request['id']?.toString();
+  if(id==null||id.isEmpty||busy)return;
+  setState(()=>busy=true);
+  try{
+   await SjApiClient.instance.patchJson('/api/v1/maintenance-requests/$id',{
+    'status':statuses[id]??request['status']??'Open',
+    'assignedToUserId':assignees[id],
+    'dueAt':request['dueAt'],
+   });
+   if(mounted)setState(()=>message='وضعیت و مسئول درخواست به‌روزرسانی شد.');
+   await load();
+  }catch(e){if(mounted)setState(()=>message=_apiMessage(e));}
+  finally{if(mounted)setState(()=>busy=false);}
+ }
+
  @override void dispose(){for(final c in [building,unit,title,description]){c.dispose();}super.dispose();}
- @override Widget build(BuildContext context)=>_panelCard('درخواست تعمیرات','ثبت خرابی و مشاهده درخواست‌های مجاز حساب واردشده',Icons.home_repair_service_outlined,Column(children:[
+
+ Widget _requestCard(Map<String,dynamic> request){
+  final id=request['id']?.toString()??'';
+  final currentStatus=statuses[id]??request['status']?.toString()??'Open';
+  final currentAssignee=assignees[id];
+  final validAssignee=staff.any((m)=>m['userId']?.toString()==currentAssignee)?currentAssignee:null;
+  return Container(
+   margin:const EdgeInsets.only(top:9),padding:const EdgeInsets.all(12),
+   decoration:BoxDecoration(color:_pRaised,borderRadius:BorderRadius.circular(12),border:Border.all(color:_pLine)),
+   child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+    Text(request['title']?.toString()??'درخواست',style:const TextStyle(color:_pWhite,fontSize:11,fontWeight:FontWeight.w700)),
+    const SizedBox(height:4),
+    Text('وضعیت: ${request['status']??'—'} | اولویت: ${request['priority']??'—'}',style:const TextStyle(color:_pMuted,fontSize:10)),
+    if(canManage)...[
+     const SizedBox(height:9),
+     DropdownButtonFormField<String>(
+      initialValue:currentStatus,dropdownColor:_pPanel,
+      decoration:const InputDecoration(labelText:'وضعیت جدید',labelStyle:TextStyle(color:_pMuted,fontSize:10)),
+      items:const [
+       DropdownMenuItem(value:'Open',child:Text('باز')),
+       DropdownMenuItem(value:'Assigned',child:Text('تخصیص‌یافته')),
+       DropdownMenuItem(value:'InProgress',child:Text('در حال انجام')),
+       DropdownMenuItem(value:'Waiting',child:Text('در انتظار')),
+       DropdownMenuItem(value:'Resolved',child:Text('رفع‌شده')),
+       DropdownMenuItem(value:'Closed',child:Text('بسته')),
+       DropdownMenuItem(value:'Cancelled',child:Text('لغوشده')),
+      ],
+      onChanged:(v)=>setState(()=>statuses[id]=v??currentStatus),
+     ),
+     const SizedBox(height:8),
+     DropdownButtonFormField<String?>(
+      initialValue:validAssignee,dropdownColor:_pPanel,
+      decoration:const InputDecoration(labelText:'مسئول اجرا',labelStyle:TextStyle(color:_pMuted,fontSize:10)),
+      items:[
+       const DropdownMenuItem<String?>(value:null,child:Text('بدون مسئول')),
+       ...staff.map((m)=>DropdownMenuItem<String?>(value:m['userId']?.toString(),child:Text(m['displayName']?.toString()??m['userName']?.toString()??'کاربر'))),
+      ],
+      onChanged:(v)=>setState(()=>assignees[id]=v),
+     ),
+     const SizedBox(height:8),
+     SizedBox(width:double.infinity,child:OutlinedButton(onPressed:busy?null:()=>updateRequest(request),child:const Text('ذخیره تغییرات درخواست'))),
+    ],
+   ]),
+  );
+ }
+
+ @override Widget build(BuildContext context)=>_panelCard('درخواست تعمیرات','ثبت خرابی، مشاهده سوابق و مدیریت وضعیت/مسئول برای نقش‌های مجاز',Icons.home_repair_service_outlined,Column(children:[
   _field(building,'شناسه ساختمان (UUID)'),_field(unit,'شناسه واحد (اختیاری)'),_field(title,'عنوان خرابی'),_field(description,'شرح کامل خرابی',maxLines:3),
   DropdownButtonFormField<String>(initialValue:priority,dropdownColor:_pRaised,decoration:const InputDecoration(labelText:'اولویت',labelStyle:TextStyle(color:_pMuted,fontSize:11)),items:const [DropdownMenuItem(value:'Low',child:Text('کم')),DropdownMenuItem(value:'Normal',child:Text('عادی')),DropdownMenuItem(value:'High',child:Text('زیاد')),DropdownMenuItem(value:'Urgent',child:Text('فوری'))],onChanged:(v)=>setState(()=>priority=v??'Normal')),
   const SizedBox(height:10),Row(children:[Expanded(child:FilledButton(onPressed:busy?null:submit,child:Text(busy?'در حال ارسال...':'ثبت درخواست'))),const SizedBox(width:8),OutlinedButton(onPressed:busy?null:load,child:const Text('بارگذاری سوابق'))]),
   const SizedBox(height:8),Text(message,style:const TextStyle(color:_pMuted,fontSize:10,height:1.7)),
-  for(final r in requests.take(8))ListTile(dense:true,contentPadding:EdgeInsets.zero,title:Text(r['title']?.toString()??'درخواست',style:const TextStyle(color:_pWhite,fontSize:11)),subtitle:Text('وضعیت: ${r['status']??'—'} | اولویت: ${r['priority']??'—'}',style:const TextStyle(color:_pMuted,fontSize:10))),
+  for(final request in requests.take(8))_requestCard(request),
  ]));
 }
 
