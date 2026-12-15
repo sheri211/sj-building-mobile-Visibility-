@@ -1,3 +1,4 @@
+import 'widgets/api_connection_panel.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() => runApp(const SJBuildingApp());
@@ -255,13 +256,13 @@ class AccountPage extends StatelessWidget {
   const AccountPage({super.key});
   @override
   Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(20), children: const [
-    Heading(title: 'حساب کاربری', subtitle: 'هویت و تنظیمات دسترسی'),
+    Heading(title: 'حساب کاربری', subtitle: 'هویت، دسترسی و اتصال به سامانه'),
     SizedBox(height: 18),
-    EmptyCard(icon: Icons.verified_user_outlined, title: 'ورود امن', body: 'ورود با شماره موبایل یا ایمیل، مدیریت نشست‌ها و تأیید دومرحله‌ای در مرحله پیاده‌سازی احراز هویت اضافه می‌شود.'),
+    ApiConnectionPanel(),
+    SizedBox(height: 14),
+    EmptyCard(icon: Icons.language, title: 'زبان و تنظیمات', body: 'زبان فارسی، انگلیسی و آلمانی در نقشه توسعه محصول قرار دارند.'),
     SizedBox(height: 12),
-    EmptyCard(icon: Icons.language, title: 'زبان و تنظیمات', body: 'زبان فارسی، انگلیسی و آلمانی در نقشه راه محصول قرار دارند.'),
-    SizedBox(height: 12),
-    EmptyCard(icon: Icons.support_agent, title: 'پشتیبانی SJ', body: 'مرکز پشتیبانی و ثبت تیکت پس از راه‌اندازی سرویس فعال خواهد شد.'),
+    EmptyCard(icon: Icons.support_agent, title: 'پشتیبانی SJ', body: 'مرکز پشتیبانی و ثبت تیکت پس از اتصال سرویس پشتیبانی فعال می‌شود.'),
   ]);
 }
 
