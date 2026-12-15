@@ -23,3 +23,18 @@ A reproducible Android CI build is the first milestone. Production release addit
 
 ## Repository policy
 Never commit credentials, private keys, production secrets, or real resident financial/personal data.
+
+## Mobile Alpha
+
+The repository now contains the first Flutter Android application shell. It provides a Persian RTL dashboard and navigation for services, finance, and account areas. These screens are interface scaffolding only; authentication, tenant data, payments, notifications, and backend integrations are not connected.
+
+### Build an Android test APK
+
+1. Open the **Actions** tab in this repository.
+2. Select **Android APK**.
+3. Choose **Run workflow** on the main branch.
+4. Wait for the workflow to complete successfully.
+5. Open the completed run and download the artifact named **sj-building-android-debug**.
+6. Extract the artifact ZIP on the Android phone and install the APK. Android may ask permission to install from that file source.
+
+The workflow generates Android platform files, runs Flutter analysis and widget tests, builds a debug APK, and uploads it as a 14-day artifact. A debug APK is for testing, not public distribution.
