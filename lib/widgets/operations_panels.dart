@@ -269,3 +269,71 @@ class _AssetRegistryPanelState extends State<AssetRegistryPanel> {
    for(final a in assets.take(12))ListTile(dense:true,contentPadding:EdgeInsets.zero,title:Text(a['name']?.toString()??'تجهیز',style:const TextStyle(color:_pWhite,fontSize:11)),subtitle:Text('سرویس بعدی: ${a['nextServiceOn']??'ثبت نشده'}',style:const TextStyle(color:_pMuted,fontSize:10))),
   ])));
 }
+
+class LiveDashboardPanel extends StatefulWidget {
+ const LiveDashboardPanel({super.key});
+ @override
+ State<LiveDashboardPanel> createState()=>_LiveDashboardPanelState();
+}
+class _LiveDashboardPanelState extends State<LiveDashboardPanel> {
+ Map<String,dynamic>? summary;
+ bool loading=false;
+ String message='برای مشاهده آمار واقعی، ابتدا به سرور SJ وارد شوید.';
+ @override
+ void initState(){
+  super.initState();
+  SjApiClient.instance.sessionState.addListener(_onSessionChanged);
+  if(SjApiClient.instance.sessionState.value!=null)_load();
+ }
+ void _onSessionChanged(){
+  if(SjApiClient.instance.sessionState.value==null){
+   if(mounted)setState(()=>summary=null);
+  } else { _load(); }
+ }
+ Future<void> _load() async {
+  if(SjApiClient.instance.sessionState.value==null)return;
+  setState(()=>loading=true);
+  try{
+   final result=await SjApiClient.instance.getJson('/api/v1/dashboard/summary');
+   if(mounted)setState(()=>summary=Map<String,dynamic>.from(result as Map));
+   if(mounted)setState(()=>message='آمار از سرور دریافت شد.');
+  }catch(e){if(mounted)setState(()=>message=_apiMessage(e));}
+  finally{if(mounted)setState(()=>loading=false);}
+ }
+ @override
+ void dispose(){SjApiClient.instance.sessionState.removeListener(_onSessionChanged);super.dispose();}
+ Widget _metric(String label,dynamic value)=>Container(
+  padding:const EdgeInsets.all(13),
+  decoration:BoxDecoration(color:_pPanel,borderRadius:BorderRadius.circular(14),border:Border.all(color:_pLine)),
+  child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+   Text(value?.toString()??'—',style:const TextStyle(color:_pWhite,fontSize:19,fontWeight:FontWeight.w700)),
+   const SizedBox(height:4),Text(label,style:const TextStyle(color:_pMuted,fontSize:10)),
+  ]),
+ );
+ @override
+ Widget build(BuildContext context)=>Container(
+  margin:const EdgeInsets.only(top:18),
+  padding:const EdgeInsets.all(15),
+  decoration:BoxDecoration(color:_pPanel,borderRadius:BorderRadius.circular(18),border:Border.all(color:_pLine)),
+  child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+   Row(children:[
+    const Expanded(child:Text('وضعیت زنده سامانه',style:TextStyle(color:_pWhite,fontSize:13,fontWeight:FontWeight.w700))),
+    IconButton(onPressed:loading?null:_load,icon:const Icon(Icons.refresh,color:_pSilver,size:19)),
+   ]),
+   if(loading)const LinearProgressIndicator(),
+   if(summary!=null)GridView.count(
+    crossAxisCount:2,shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),
+    crossAxisSpacing:8,mainAxisSpacing:8,childAspectRatio:2.1,
+    children:[
+     _metric('ساختمان‌ها',summary!['buildingCount']),
+     _metric('واحدهای مجاز',summary!['unitCount']),
+     _metric('درخواست‌های باز',summary!['openMaintenanceRequests']),
+     _metric('مانده مالی',summary!['receivableBalance']),
+    ],
+   ),
+   const SizedBox(height:6),
+   Text(message,style:const TextStyle(color:_pMuted,fontSize:10,height:1.7)),
+  ]),
+ );
+}
+
