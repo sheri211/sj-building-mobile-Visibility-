@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
@@ -28,21 +29,30 @@ class SjApiClient {
   static const String _roleKey = 'sj.api.role';
   static const String _displayNameKey = 'sj.api.display_name';
   final http.Client _http = http.Client();
+  final ValueNotifier<SjApiSession?> sessionState = ValueNotifier<SjApiSession?>(null);
 
   Future<String?> savedBaseUrl() => _storage.read(key: _baseUrlKey);
 
   Future<SjApiSession?> session() async {
     final token = await _storage.read(key: _tokenKey);
-    if (token == null || token.isEmpty) return null;
+    if (token == null || token.isEmpty) {
+      sessionState.value = null;
+      return null;
+    }
     final base = await _storage.read(key: _baseUrlKey);
     final org = await _storage.read(key: _organizationKey);
-    if (base == null || org == null) return null;
-    return SjApiSession(
+    if (base == null || org == null) {
+      sessionState.value = null;
+      return null;
+    }
+    final current = SjApiSession(
       baseUrl: base,
       organizationId: org,
       role: await _storage.read(key: _roleKey) ?? '',
       displayName: await _storage.read(key: _displayNameKey) ?? '',
     );
+    sessionState.value = current;
+    return current;
   }
 
   Future<void> login({
@@ -75,7 +85,9 @@ class SjApiClient {
     await _storage.write(key: _tokenKey, value: token);
     await _storage.write(key: _organizationKey, value: organizationId.trim());
     await _storage.write(key: _roleKey, value: user['role']?.toString() ?? '');
-    await _storage.write(key: _displayNameKey, value: user['displayName']?.toString() ?? '');
+    final displayName = user['displayName']?.toString() ?? '';
+    await _storage.write(key: _displayNameKey, value: displayName);
+    sessionState.value = SjApiSession(baseUrl: normalized, organizationId: organizationId.trim(), role: user['role']?.toString() ?? '', displayName: displayName);
   }
 
   Future<dynamic> getJson(String path) => _request('GET', path);
@@ -125,11 +137,12 @@ class SjApiClient {
     await _storage.delete(key: _organizationKey);
     await _storage.delete(key: _roleKey);
     await _storage.delete(key: _displayNameKey);
+    sessionState.value = null;
   }
 
   String _validateBaseUrl(String value) {
     final uri = Uri.tryParse(value.trim());
-    if (uri == null || !uri.hasAuthority || uri.host.isEmpty || (uri.path.isNotEmpty && uri.path != '/') || uri.hasQuery || uri.hasFragment) {
+    if (uri == null || !uri.hasAuthority || uri.host.isEmpty || (uri.path.isNotEmpty && uri.path != '/') || uri.hasQuery || uri.hasFragment || uri.userInfo.isNotEmpty) {
       throw const SjApiException('نشانی سرور معتبر نیست.');
     }
     if (uri.scheme != 'https') {
