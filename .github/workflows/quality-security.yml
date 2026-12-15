@@ -66,12 +66,11 @@ jobs:
 
   dependency-review:
     name: Review dependency changes
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' && github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     permissions:
       contents: read
       pull-requests: read
-      dependency-graph: read
     steps:
       - name: Dependency Review
         uses: actions/dependency-review-action@v4
