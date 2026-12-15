@@ -1,0 +1,17 @@
+ .dart_tool/
+.dart_tool/
+.pub/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+.metadata
+android/.gradle/
+android/local.properties
+android/key.properties
+*.jks
+*.keystore
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
