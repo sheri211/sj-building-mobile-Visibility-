@@ -110,10 +110,16 @@ jobs:
           SET ROLE sj_app_test;
           SELECT set_config('app.current_organization','11111111-1111-4111-8111-111111111111',false);
           DO $
-          DECLARE visible_count integer; affected_count integer;
+          DECLARE visible_count integer; affected_count integer; organization_count integer;
           BEGIN
             SELECT count(*) INTO visible_count FROM "Buildings";
             IF visible_count <> 1 THEN RAISE EXCEPTION 'RLS read isolation failed: expected 1 row, got %', visible_count; END IF;
+            SELECT count(*) INTO organization_count FROM "Organizations";
+            IF organization_count <> 1 THEN RAISE EXCEPTION 'Organization RLS failed: expected one tenant organization, got %', organization_count; END IF;
+            PERFORM set_config('app.is_super_admin','true',false);
+            SELECT count(*) INTO organization_count FROM "Organizations";
+            IF organization_count <> 2 THEN RAISE EXCEPTION 'Super Admin RLS scope failed: expected two organizations, got %', organization_count; END IF;
+            PERFORM set_config('app.is_super_admin','false',false);
             BEGIN
               INSERT INTO "Buildings" ("Id","OrganizationId","Name","Address","TimeZone","IsActive","CreatedAt")
               VALUES ('cccccccc-cccc-4ccc-8ccc-cccccccccccc','22222222-2222-4222-8222-222222222222','Cross Tenant','Blocked',NULL,true,now());
