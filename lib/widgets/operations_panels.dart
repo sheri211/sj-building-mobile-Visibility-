@@ -138,14 +138,15 @@ class _MaintenanceRequestPanelState extends State<MaintenanceRequestPanel>{
     final members=directory is Map?directory['items']:directory;
     if(members is List)loadedStaff=members.whereType<Map>().map((x)=>Map<String,dynamic>.from(x)).where((x)=>x['role']=='Manager'||x['role']=='Facilities').toList();
    }
-   if(mounted)setState((){
-    requests=loaded;staff=loadedStaff;
-    for(final item in requests){
-     final id=item['id']?.toString()??'';
-     statuses.putIfAbsent(id,()=>item['status']?.toString()??'Open');
-     assignees.putIfAbsent(id,()=>item['assignedToUserId']?.toString());
-    }
-    message='${requests.length} درخواست قابل مشاهده دریافت شد.';
+   if(mounted){
+    setState((){
+     requests=loaded;staff=loadedStaff;
+     for(final item in requests){
+      final id=item['id']?.toString()??'';
+      statuses.putIfAbsent(id,()=>item['status']?.toString()??'Open');
+      assignees.putIfAbsent(id,()=>item['assignedToUserId']?.toString());
+     }
+     message='${requests.length} درخواست قابل مشاهده دریافت شد.';
     });
    }
   }catch(e){if(mounted)setState(()=>message=_apiMessage(e));}
@@ -466,11 +467,12 @@ class _UnitMemberAssignmentPanelState extends State<UnitMemberAssignmentPanel> {
    final rawMembers=results[1];
    final nextUnits=rawUnits is List?rawUnits.whereType<Map>().map((x)=>Map<String,dynamic>.from(x)).toList():<Map<String,dynamic>>[];
    final nextMembers=rawMembers is List?rawMembers.whereType<Map>().map((x)=>Map<String,dynamic>.from(x)).where((x)=>x['role']=='Resident'||x['role']=='Tenant').toList():<Map<String,dynamic>>[];
-   if(mounted)setState((){
-    units=nextUnits;members=nextMembers;
-    selectedUnitId=units.any((x)=>x['id']?.toString()==selectedUnitId)?selectedUnitId:(units.isEmpty?null:units.first['id']?.toString());
-    selectedUserId=members.any((x)=>x['userId']?.toString()==selectedUserId)?selectedUserId:(members.isEmpty?null:members.first['userId']?.toString());
-    message='${units.length} واحد و ${members.length} عضو ساکن/مستأجر مجاز دریافت شد.';
+   if(mounted){
+    setState((){
+     units=nextUnits;members=nextMembers;
+     selectedUnitId=units.any((x)=>x['id']?.toString()==selectedUnitId)?selectedUnitId:(units.isEmpty?null:units.first['id']?.toString());
+     selectedUserId=members.any((x)=>x['userId']?.toString()==selectedUserId)?selectedUserId:(members.isEmpty?null:members.first['userId']?.toString());
+     message='${units.length} واحد و ${members.length} عضو ساکن/مستأجر مجاز دریافت شد.';
     });
    }
   } catch(e) {if(mounted)setState(()=>message=_apiMessage(e));}
