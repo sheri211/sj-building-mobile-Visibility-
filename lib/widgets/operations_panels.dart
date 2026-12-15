@@ -146,7 +146,8 @@ class _MaintenanceRequestPanelState extends State<MaintenanceRequestPanel>{
      assignees.putIfAbsent(id,()=>item['assignedToUserId']?.toString());
     }
     message='${requests.length} درخواست قابل مشاهده دریافت شد.';
-   });
+    });
+   }
   }catch(e){if(mounted)setState(()=>message=_apiMessage(e));}
   finally{if(mounted)setState(()=>busy=false);}
  }
@@ -470,7 +471,8 @@ class _UnitMemberAssignmentPanelState extends State<UnitMemberAssignmentPanel> {
     selectedUnitId=units.any((x)=>x['id']?.toString()==selectedUnitId)?selectedUnitId:(units.isEmpty?null:units.first['id']?.toString());
     selectedUserId=members.any((x)=>x['userId']?.toString()==selectedUserId)?selectedUserId:(members.isEmpty?null:members.first['userId']?.toString());
     message='${units.length} واحد و ${members.length} عضو ساکن/مستأجر مجاز دریافت شد.';
-   });
+    });
+   }
   } catch(e) {if(mounted)setState(()=>message=_apiMessage(e));}
   finally {if(mounted)setState(()=>busy=false);}
  }
