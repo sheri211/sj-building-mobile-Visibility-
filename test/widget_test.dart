@@ -10,6 +10,15 @@ void main() {
     expect(find.text('خانه'), findsOneWidget);
   });
 
+  testWidgets('advanced catalogue is reachable and clearly marked as roadmap', (tester) async {
+    await tester.pumpWidget(const SJBuildingApp());
+    await tester.tap(find.text('پیشرفته'));
+    await tester.pumpAndSettle();
+    expect(find.text('امکانات پیشرفته SJ'), findsOneWidget);
+    expect(find.text('مرکز تجهیزات IoT'), findsOneWidget);
+    expect(find.text('در نقشه توسعه'), findsWidgets);
+  });
+
   testWidgets('bottom navigation opens finance section', (tester) async {
     await tester.pumpWidget(const SJBuildingApp());
     await tester.tap(find.text('مالی'));
