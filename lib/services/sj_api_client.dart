@@ -90,6 +90,43 @@ class SjApiClient {
     sessionState.value = SjApiSession(baseUrl: normalized, organizationId: organizationId.trim(), role: user['role']?.toString() ?? '', displayName: displayName);
   }
 
+  Future<void> acceptInvitation({
+    required String baseUrl,
+    required String token,
+    required String userName,
+    required String displayName,
+    required String password,
+  }) async {
+    final normalized = _validateBaseUrl(baseUrl);
+    final uri = Uri.parse(normalized).resolve('/api/v1/auth/accept-invitation');
+    final response = await _http.post(
+      uri,
+      headers: const {'Content-Type': 'application/json', 'Accept': 'application/json'},
+      body: jsonEncode({
+        'token': token.trim(),
+        'userName': userName.trim(),
+        'displayName': displayName.trim(),
+        'password': password,
+      }),
+    ).timeout(const Duration(seconds: 20));
+    final data = _decode(response);
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw SjApiException(_message(data, 'پذیرش دعوت‌نامه انجام نشد.'), statusCode: response.statusCode);
+    }
+    final accessToken = data['accessToken'] as String?;
+    final organizationId = data['organizationId']?.toString();
+    final role = data['role']?.toString() ?? '';
+    if (accessToken == null || accessToken.isEmpty || organizationId == null || organizationId.isEmpty) {
+      throw const SjApiException('پاسخ سرور برای تکمیل ثبت‌نام ناقص است.');
+    }
+    await _storage.write(key: _baseUrlKey, value: normalized);
+    await _storage.write(key: _tokenKey, value: accessToken);
+    await _storage.write(key: _organizationKey, value: organizationId);
+    await _storage.write(key: _roleKey, value: role);
+    await _storage.write(key: _displayNameKey, value: displayName.trim());
+    sessionState.value = SjApiSession(baseUrl: normalized, organizationId: organizationId, role: role, displayName: displayName.trim());
+  }
+
   Future<dynamic> getJson(String path) => _request('GET', path);
   Future<dynamic> postJson(String path, Map<String, dynamic> body) => _request('POST', path, body: body);
   Future<dynamic> patchJson(String path, Map<String, dynamic> body) => _request('PATCH', path, body: body);
