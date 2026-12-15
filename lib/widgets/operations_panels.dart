@@ -93,6 +93,7 @@ class _BuildingSetupPanelState extends State<BuildingSetupPanel>{
    SizedBox(width:double.infinity,child:FilledButton(onPressed:busy?null:create,child:Text(busy?'در حال ثبت...':'ثبت ساختار ساختمان'))),
    const SizedBox(height:8),Text(message,style:const TextStyle(color:_pMuted,fontSize:10,height:1.7)),
   ])));
+}
 
 class MaintenanceRequestPanel extends StatefulWidget {
  const MaintenanceRequestPanel({super.key});
@@ -263,6 +264,7 @@ class _FinanceOperationsPanelState extends State<FinanceOperationsPanel>{
    ]));
   },
  );
+}
 
 class SmartDevicePanel extends StatefulWidget {
  const SmartDevicePanel({super.key});
