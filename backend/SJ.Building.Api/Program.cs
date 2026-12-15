@@ -105,6 +105,7 @@ app.MapGet("/", () => Results.Ok(new
     note = "Database-backed modules require migrations, tenant isolation verification, and deployment configuration before production."
 })).AllowAnonymous().RequireRateLimiting("public-api");
 
+app.MapBootstrapEndpoints();
 app.MapAuthEndpoints();
 app.MapBuildingEndpoints();
 app.MapFinanceEndpoints();
