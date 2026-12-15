@@ -1,0 +1,19 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sj_building/main.dart';
+
+void main() {
+  testWidgets('renders the Persian SJ Building dashboard', (tester) async {
+    await tester.pumpWidget(const SJBuildingApp());
+    expect(find.text('SJ BUILDING'), findsOneWidget);
+    expect(find.text('مدیریت هوشمند ساختمان'), findsOneWidget);
+    expect(find.text('نسخه آزمایشی'), findsOneWidget);
+    expect(find.text('خانه'), findsOneWidget);
+  });
+
+  testWidgets('bottom navigation opens finance section', (tester) async {
+    await tester.pumpWidget(const SJBuildingApp());
+    await tester.tap(find.text('مالی'));
+    await tester.pumpAndSettle();
+    expect(find.text('دفتر مالی ساختمان'), findsOneWidget);
+  });
+}
