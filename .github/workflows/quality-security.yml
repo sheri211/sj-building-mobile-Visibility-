@@ -46,7 +46,7 @@ jobs:
         with:
           dotnet-version: "10.0.x"
       - name: Restore
-        run: dotnet restore backend/SJ.Building.Api/SJ.Building.Api.csproj
+        run: dotnet restore backend/SJ.Building.Api/SJ.Building.Api.csproj -warnaserror:NU1902,NU1903
       - name: Build
         run: dotnet build backend/SJ.Building.Api/SJ.Building.Api.csproj --configuration Release --no-restore
 
@@ -64,15 +64,3 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-  dependency-review:
-    name: Review dependency changes
-    if: github.event_name == 'pull_request' && github.actor != 'dependabot[bot]'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pull-requests: read
-    steps:
-      - name: Dependency Review
-        uses: actions/dependency-review-action@v4
-        with:
-          fail-on-severity: high
