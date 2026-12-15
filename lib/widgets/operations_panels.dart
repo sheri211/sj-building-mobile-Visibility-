@@ -337,3 +337,83 @@ class _LiveDashboardPanelState extends State<LiveDashboardPanel> {
  );
 }
 
+
+
+class UnitMemberAssignmentPanel extends StatefulWidget {
+ const UnitMemberAssignmentPanel({super.key});
+ @override
+ State<UnitMemberAssignmentPanel> createState()=>_UnitMemberAssignmentPanelState();
+}
+class _UnitMemberAssignmentPanelState extends State<UnitMemberAssignmentPanel> {
+ final building=TextEditingController();
+ List<Map<String,dynamic>> units=[];
+ List<Map<String,dynamic>> members=[];
+ String? selectedUnitId,selectedUserId;
+ String occupancyRole='Owner';
+ bool primary=true,busy=false;
+ String message='واحد و عضو سازمان را بارگذاری کنید؛ فقط کاربران دارای نقش ساکن یا مستأجر قابل انتساب هستند.';
+ Future<void> load() async {
+  if(building.text.trim().isEmpty){setState(()=>message='شناسه ساختمان را وارد کنید.');return;}
+  setState(()=>busy=true);
+  try {
+   final results=await Future.wait([
+    SjApiClient.instance.getJson('/api/v1/buildings/${building.text.trim()}/structure'),
+    SjApiClient.instance.getJson('/api/v1/organization/members'),
+   ]);
+   final structure=results[0] as Map;
+   final rawUnits=structure['units'];
+   final rawMembers=results[1];
+   final nextUnits=rawUnits is List?rawUnits.whereType<Map>().map((x)=>Map<String,dynamic>.from(x)).toList():<Map<String,dynamic>>[];
+   final nextMembers=rawMembers is List?rawMembers.whereType<Map>().map((x)=>Map<String,dynamic>.from(x)).where((x)=>x['role']=='Resident'||x['role']=='Tenant').toList():<Map<String,dynamic>>[];
+   if(mounted)setState((){
+    units=nextUnits;members=nextMembers;
+    selectedUnitId=units.any((x)=>x['id']?.toString()==selectedUnitId)?selectedUnitId:(units.isEmpty?null:units.first['id']?.toString());
+    selectedUserId=members.any((x)=>x['userId']?.toString()==selectedUserId)?selectedUserId:(members.isEmpty?null:members.first['userId']?.toString());
+    message='${units.length} واحد و ${members.length} عضو ساکن/مستأجر مجاز دریافت شد.';
+   });
+  } catch(e) {if(mounted)setState(()=>message=_apiMessage(e));}
+  finally {if(mounted)setState(()=>busy=false);}
+ }
+ Future<void> assign() async {
+  if(busy)return;
+  if(selectedUnitId==null||selectedUserId==null){setState(()=>message='ابتدا یک واحد و یک عضو ساکن/مستأجر انتخاب کنید.');return;}
+  setState(()=>busy=true);
+  try {
+   await SjApiClient.instance.postJson('/api/v1/units/$selectedUnitId/members',{
+    'userId':selectedUserId,'occupancyRole':occupancyRole,'isPrimary':primary,
+    'startDate':DateTime.now().toIso8601String().substring(0,10),
+   });
+   if(mounted)setState(()=>message='عضویت کاربر در واحد با موفقیت ثبت شد.');
+  } catch(e) {if(mounted)setState(()=>message=_apiMessage(e));}
+  finally {if(mounted)setState(()=>busy=false);}
+ }
+ @override void dispose(){building.dispose();super.dispose();}
+ @override Widget build(BuildContext context)=>RoleGate(
+  allowedRoles:_buildingStaffRoles,
+  child:_panelCard('تخصیص ساکن به واحد','اتصال حساب کاربر به واحد برای محدودسازی صورت‌حساب و درخواست‌های شخصی',Icons.person_pin_circle_outlined,Column(children:[
+   _field(building,'شناسه ساختمان (UUID)'),
+   SizedBox(width:double.infinity,child:OutlinedButton(onPressed:busy?null:load,child:const Text('بارگذاری واحدها و اعضا'))),
+   if(units.isNotEmpty)DropdownButtonFormField<String>(
+    initialValue:selectedUnitId,dropdownColor:_pRaised,
+    decoration:const InputDecoration(labelText:'واحد',labelStyle:TextStyle(color:_pMuted,fontSize:11)),
+    items:units.map((u)=>DropdownMenuItem(value:u['id']?.toString(),child:Text('واحد ${u['unitNumber']??'—'}'))).toList(),
+    onChanged:(v)=>setState(()=>selectedUnitId=v),
+   ),
+   if(members.isNotEmpty)DropdownButtonFormField<String>(
+    initialValue:selectedUserId,dropdownColor:_pRaised,
+    decoration:const InputDecoration(labelText:'عضو سازمان',labelStyle:TextStyle(color:_pMuted,fontSize:11)),
+    items:members.map((m)=>DropdownMenuItem(value:m['userId']?.toString(),child:Text('${m['displayName']??m['userName']??'کاربر'} — ${m['role']}'))).toList(),
+    onChanged:(v)=>setState(()=>selectedUserId=v),
+   ),
+   if(members.isEmpty&&units.isNotEmpty)const Padding(padding:EdgeInsets.all(8),child:Text('هنوز کاربری با نقش ساکن یا مستأجر در این سازمان عضو نشده است.',style:TextStyle(color:_pMuted,fontSize:10))),
+   DropdownButtonFormField<String>(
+    initialValue:occupancyRole,dropdownColor:_pRaised,
+    decoration:const InputDecoration(labelText:'نوع سکونت',labelStyle:TextStyle(color:_pMuted,fontSize:11)),
+    items:const [DropdownMenuItem(value:'Owner',child:Text('مالک')),DropdownMenuItem(value:'Tenant',child:Text('مستأجر'))],
+    onChanged:(v)=>setState(()=>occupancyRole=v??'Owner'),
+   ),
+   CheckboxListTile(value:primary,onChanged:(v)=>setState(()=>primary=v??false),title:const Text('واحد اصلی کاربر',style:TextStyle(color:_pWhite,fontSize:11)),contentPadding:EdgeInsets.zero,activeColor:_pSilver,checkColor:_pPanel),
+   SizedBox(width:double.infinity,child:FilledButton(onPressed:busy||selectedUnitId==null||selectedUserId==null?null:assign,child:Text(busy?'در حال انجام...':'ثبت عضویت در واحد'))),
+   const SizedBox(height:8),Text(message,style:const TextStyle(color:_pMuted,fontSize:10,height:1.7)),
+  ])));
+}
