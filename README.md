@@ -68,7 +68,7 @@ The mobile app includes an **Advanced** tab with a clearly labelled roadmap cata
 The current core-operations implementation is under the open draft pull request [#7](https://github.com/sheri211/sj-building-mobile-Visibility-/pull/7). It adds Identity/JWT, tenant-scoped building and unit APIs, charge rules and ledger runs, maintenance/assets, company/SJ administration, in-app notifications and device telemetry ingestion. The Flutter app now includes secure login and API-backed operation panels.
 
 ### Android test build
-The latest tested branch APK is available from [GitHub Actions run 49467880930](https://github.com/sheri211/sj-building-mobile-Visibility-/actions/runs/49467880930), artifact name sj-building-android-debug. Download the artifact ZIP, extract it, then install the APK on Android. The artifact expires after 14 days.
+The latest tested branch APK is available from [GitHub Actions run 49474486658](https://github.com/sheri211/sj-building-mobile-Visibility-/actions/runs/49474486658), artifact name sj-building-android-debug. Download the artifact ZIP, extract it, then install the APK on Android. The artifact expires after 14 days.
 
 ### Connecting the mobile app
 1. Deploy the API behind a valid HTTPS address.
