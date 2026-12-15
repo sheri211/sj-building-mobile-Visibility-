@@ -15,3 +15,16 @@ public sealed class Asset { public Guid Id { get; set; } = Guid.NewGuid(); publi
 public sealed class MaintenanceRequest { public Guid Id { get; set; } = Guid.NewGuid(); public Guid OrganizationId { get; set; } public Guid BuildingId { get; set; } public Guid? UnitId { get; set; } public Guid CreatedByUserId { get; set; } public Guid? AssignedToUserId { get; set; } public string Title { get; set; } = ""; public string Description { get; set; } = ""; public string Priority { get; set; } = "Normal"; public string Status { get; set; } = "Open"; public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow; public DateTimeOffset? DueAt { get; set; } public DateTimeOffset? ClosedAt { get; set; } }
 public sealed class InAppNotification { public Guid Id { get; set; } = Guid.NewGuid(); public Guid OrganizationId { get; set; } public Guid UserId { get; set; } public string Title { get; set; } = ""; public string Body { get; set; } = ""; public string Category { get; set; } = "General"; public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow; public DateTimeOffset? ReadAt { get; set; } }
 public sealed class RegisteredDevice { public Guid Id { get; set; } = Guid.NewGuid(); public Guid OrganizationId { get; set; } public Guid BuildingId { get; set; } public string Name { get; set; } = ""; public string DeviceType { get; set; } = ""; public string ExternalDeviceId { get; set; } = ""; public DateTimeOffset? LastSeenAt { get; set; } public bool IsEnabled { get; set; } = true; }
+ 
+public sealed class UserInvitation
+{
+ public Guid Id { get; set; } = Guid.NewGuid();
+ public Guid OrganizationId { get; set; }
+ public string Email { get; set; } = "";
+ public string TokenHash { get; set; } = "";
+ public string Role { get; set; } = Roles.Resident;
+ public DateTimeOffset ExpiresAt { get; set; }
+ public DateTimeOffset? AcceptedAt { get; set; }
+ public Guid CreatedByUserId { get; set; }
+ public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+}
