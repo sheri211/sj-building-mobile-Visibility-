@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import '../services/sj_api_client.dart';
 
@@ -152,4 +153,95 @@ class _ApiConnectionPanelState extends State<ApiConnectionPanel> {
       focusedBorder: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12)), borderSide: BorderSide(color: silver)),
     ),
   );
+}
+
+
+class UserInvitationPanel extends StatefulWidget {
+ const UserInvitationPanel({super.key});
+ @override
+ State<UserInvitationPanel> createState()=>_UserInvitationPanelState();
+}
+class _UserInvitationPanelState extends State<UserInvitationPanel> {
+ final email=TextEditingController();
+ String role='Resident';
+ bool busy=false;
+ String message='دعوت‌نامه یک‌بارمصرف ۲۴ ساعته برای کاربر صادر می‌شود.';
+ String? token;
+ Future<void> create() async {
+  if(busy)return;
+  setState(()=>busy=true);
+  try {
+   final result=await SjApiClient.instance.postJson('/api/v1/auth/invitations',{'email':email.text.trim(),'role':role});
+   if(mounted)setState(()=>token=result['invitationToken']?.toString());
+   if(mounted)setState(()=>message='دعوت‌نامه ایجاد شد. توکن فقط همین‌بار نمایش داده می‌شود؛ آن را از مسیر امن به کاربر بدهید.');
+   email.clear();
+  } catch(e) {
+   if(mounted)setState(()=>message=e is SjApiException?e.message:'صدور دعوت‌نامه انجام نشد.');
+  } finally { if(mounted)setState(()=>busy=false); }
+ }
+ @override void dispose(){email.dispose();super.dispose();}
+ @override Widget build(BuildContext context)=>ValueListenableBuilder<SjApiSession?>(
+  valueListenable:SjApiClient.instance.sessionState,
+  builder:(context,session,_) {
+   final isSuperAdmin=session?.role=='SJ.SuperAdmin';
+   final allowed=isSuperAdmin||session?.role=='CompanyAdmin';
+   if(!allowed)return const SizedBox.shrink();
+   final roles=<String>['Resident','Tenant','Manager','Accountant','Facilities','Guard','BoardMember'];
+   if(isSuperAdmin)roles.add('CompanyAdmin');
+   if(!roles.contains(role))role='Resident';
+   return Container(
+    margin:const EdgeInsets.only(top:14),padding:const EdgeInsets.all(15),
+    decoration:BoxDecoration(color:panel,borderRadius:BorderRadius.circular(17),border:Border.all(color:line)),
+    child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+     const Text('مدیریت اعضا و دعوت‌نامه',style:TextStyle(color:white,fontSize:13,fontWeight:FontWeight.w700)),
+     const SizedBox(height:6),
+     const Text('دعوت کاربر با نقش مشخص؛ دسترسی نهایی در سرور کنترل می‌شود.',style:TextStyle(color:muted,fontSize:10,height:1.7)),
+     const SizedBox(height:12),
+     TextField(controller:email,keyboardType:TextInputType.emailAddress,style:const TextStyle(color:white,fontSize:12),decoration:InputDecoration(labelText:'ایمیل کاربر',labelStyle:const TextStyle(color:muted,fontSize:11),filled:true,fillColor:raised,border:OutlineInputBorder(borderRadius:BorderRadius.circular(11)))),
+     const SizedBox(height:9),
+     DropdownButtonFormField<String>(initialValue:role,dropdownColor:raised,decoration:const InputDecoration(labelText:'نقش کاربر',labelStyle:TextStyle(color:muted,fontSize:11)),items:roles.map((r)=>DropdownMenuItem(value:r,child:Text(r))).toList(),onChanged:(v)=>setState(()=>role=v??'Resident')),
+     const SizedBox(height:10),
+     SizedBox(width:double.infinity,child:FilledButton(onPressed:busy?null:create,child:Text(busy?'در حال صدور...':'صدور دعوت‌نامه'))),
+     const SizedBox(height:8),Text(message,style:const TextStyle(color:muted,fontSize:10,height:1.7)),
+     if(token!=null)Container(padding:const EdgeInsets.all(10),decoration:BoxDecoration(color:raised,borderRadius:BorderRadius.circular(10)),child:Row(children:[Expanded(child:SelectableText(token!,style:const TextStyle(color:silver,fontSize:10))),IconButton(onPressed:()=>Clipboard.setData(ClipboardData(text:token!)),icon:const Icon(Icons.copy,color:silver))])),
+    ]),
+   );
+  },
+ );
+}
+
+class AcceptInvitationPanel extends StatefulWidget {
+ const AcceptInvitationPanel({super.key});
+ @override
+ State<AcceptInvitationPanel> createState()=>_AcceptInvitationPanelState();
+}
+class _AcceptInvitationPanelState extends State<AcceptInvitationPanel> {
+ final base=TextEditingController(),token=TextEditingController(),user=TextEditingController(),display=TextEditingController(),password=TextEditingController();
+ bool busy=false;
+ String message='اگر دعوت‌نامه دریافت کرده‌اید، اطلاعات آن را وارد کنید تا حساب ساخته و وارد شوید.';
+ Future<void> accept() async {
+  if(busy)return;
+  setState(()=>busy=true);
+  try {
+   await SjApiClient.instance.acceptInvitation(baseUrl:base.text,token:token.text,userName:user.text,displayName:display.text,password:password.text);
+   if(mounted)setState(()=>message='ثبت‌نام انجام شد و ورود شما برقرار است. ایمیل هنوز باید از مسیر تأیید ایمیل سرور تأیید شود.');
+   password.clear();token.clear();
+  } catch(e) {
+   if(mounted)setState(()=>message=e is SjApiException?e.message:'پذیرش دعوت‌نامه انجام نشد.');
+  } finally { if(mounted)setState(()=>busy=false); }
+ }
+ @override void dispose(){for(final c in [base,token,user,display,password]){c.dispose();}super.dispose();}
+ Widget field(TextEditingController c,String label,{bool secret=false,TextInputType? keyboard})=>Padding(padding:const EdgeInsets.only(bottom:8),child:TextField(controller:c,obscureText:secret,keyboardType:keyboard,autocorrect:false,style:const TextStyle(color:white,fontSize:12),decoration:InputDecoration(labelText:label,labelStyle:const TextStyle(color:muted,fontSize:11),filled:true,fillColor:raised,border:OutlineInputBorder(borderRadius:BorderRadius.circular(11)))));
+ @override Widget build(BuildContext context)=>Container(
+  margin:const EdgeInsets.only(top:14),padding:const EdgeInsets.all(15),
+  decoration:BoxDecoration(color:panel,borderRadius:BorderRadius.circular(17),border:Border.all(color:line)),
+  child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+   const Text('پذیرش دعوت‌نامه و ساخت حساب',style:TextStyle(color:white,fontSize:13,fontWeight:FontWeight.w700)),
+   const SizedBox(height:6),const Text('ثبت‌نام فقط با توکن معتبر دعوت‌نامه انجام می‌شود.',style:TextStyle(color:muted,fontSize:10)),
+   const SizedBox(height:12),
+   field(base,'نشانی HTTPS سرور',keyboard:TextInputType.url),field(token,'توکن دعوت‌نامه'),field(user,'نام کاربری'),field(display,'نام نمایشی'),field(password,'رمز عبور',secret:true),
+   SizedBox(width:double.infinity,child:FilledButton(onPressed:busy?null:accept,child:Text(busy?'در حال ثبت‌نام...':'پذیرش دعوت‌نامه'))),
+   const SizedBox(height:8),Text(message,style:const TextStyle(color:muted,fontSize:10,height:1.7)),
+  ]),
+ );
 }
