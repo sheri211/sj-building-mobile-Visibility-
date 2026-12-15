@@ -290,6 +290,7 @@ class _SmartDevicePanelState extends State<SmartDevicePanel>{
    const SizedBox(height:8),Text(message,style:const TextStyle(color:_pMuted,fontSize:10,height:1.7)),
    if(secret!=null)Container(padding:const EdgeInsets.all(10),decoration:BoxDecoration(color:_pRaised,borderRadius:BorderRadius.circular(10)),child:Row(children:[Expanded(child:SelectableText(secret!,style:const TextStyle(color:_pSilver,fontSize:10))),IconButton(onPressed:()=>Clipboard.setData(ClipboardData(text:secret!)),icon:const Icon(Icons.copy,color:_pSilver))])),
   ])));
+}
 
 class CompanyPortfolioPanel extends StatefulWidget {
  const CompanyPortfolioPanel({super.key});
