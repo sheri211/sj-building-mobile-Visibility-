@@ -94,10 +94,13 @@ class SjApiClient {
       switch (method) {
         case 'GET':
           response = await _http.get(uri, headers: headers).timeout(const Duration(seconds: 20));
+          break;
         case 'POST':
           response = await _http.post(uri, headers: headers, body: requestBody).timeout(const Duration(seconds: 20));
+          break;
         case 'PATCH':
           response = await _http.patch(uri, headers: headers, body: requestBody).timeout(const Duration(seconds: 20));
+          break;
         default:
           throw const SjApiException('روش درخواست پشتیبانی نمی‌شود.');
       }
@@ -126,7 +129,7 @@ class SjApiClient {
 
   String _validateBaseUrl(String value) {
     final uri = Uri.tryParse(value.trim());
-    if (uri == null || !uri.hasAuthority || uri.host.isEmpty || uri.path.isNotEmpty && uri.path != '/') {
+    if (uri == null || !uri.hasAuthority || uri.host.isEmpty || (uri.path.isNotEmpty && uri.path != '/') || uri.hasQuery || uri.hasFragment) {
       throw const SjApiException('نشانی سرور معتبر نیست.');
     }
     if (uri.scheme != 'https') {
@@ -151,6 +154,7 @@ class SjApiClient {
     final detail = data['detail']?.toString();
     final error = data['error']?.toString();
     final title = data['title']?.toString();
-    return [detail, error, title].where((x) => x != null && x.isNotEmpty).firstOrNull ?? fallback;
+    final candidates = [detail, error, title].where((x) => x != null && x.isNotEmpty).toList();
+    return candidates.isEmpty ? fallback : candidates.first!;
   }
 }
