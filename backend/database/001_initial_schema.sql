@@ -76,6 +76,14 @@ CREATE TABLE IF NOT EXISTS "OrganizationMemberships" (
  "UserId" uuid NOT NULL REFERENCES "AspNetUsers"("Id"), "Role" varchar(40) NOT NULL, "IsActive" boolean NOT NULL, "CreatedAt" timestamptz NOT NULL
 );
 CREATE UNIQUE INDEX IF NOT EXISTS "IX_OrganizationMemberships_OrganizationId_UserId" ON "OrganizationMemberships" ("OrganizationId","UserId");
+CREATE TABLE IF NOT EXISTS "UnitMemberships" (
+ "Id" uuid PRIMARY KEY, "OrganizationId" uuid NOT NULL REFERENCES "Organizations"("Id"),
+ "BuildingId" uuid NOT NULL REFERENCES "Buildings"("Id"), "UnitId" uuid NOT NULL REFERENCES "BuildingUnits"("Id"),
+ "UserId" uuid NOT NULL REFERENCES "AspNetUsers"("Id"), "OccupancyRole" text NOT NULL, "IsPrimary" boolean NOT NULL,
+ "IsActive" boolean NOT NULL, "StartDate" date NOT NULL, "EndDate" date
+);
+CREATE UNIQUE INDEX IF NOT EXISTS "IX_UnitMemberships_OrganizationId_UnitId_UserId" ON "UnitMemberships" ("OrganizationId","UnitId","UserId");
+CREATE INDEX IF NOT EXISTS "IX_UnitMemberships_OrganizationId_UserId_IsActive" ON "UnitMemberships" ("OrganizationId","UserId","IsActive");
 CREATE TABLE IF NOT EXISTS "UserInvitations" (
  "Id" uuid PRIMARY KEY, "OrganizationId" uuid NOT NULL REFERENCES "Organizations"("Id"),
  "Email" text NOT NULL, "TokenHash" text NOT NULL, "Role" text NOT NULL, "ExpiresAt" timestamptz NOT NULL,
@@ -136,7 +144,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS "IX_DeviceTelemetry_OrganizationId_DeviceId_Se
 DO $$
 DECLARE table_name text;
 BEGIN
- FOREACH table_name IN ARRAY ARRAY['Buildings','BuildingBlocks','BuildingFloors','BuildingUnits','OrganizationMemberships','ChargeRules','ChargeRuns','LedgerEntries','Assets','MaintenanceRequests','Notifications','DeviceTelemetry']
+ FOREACH table_name IN ARRAY ARRAY['Buildings','BuildingBlocks','BuildingFloors','BuildingUnits','OrganizationMemberships','UnitMemberships','ChargeRules','ChargeRuns','LedgerEntries','Assets','MaintenanceRequests','Notifications','DeviceTelemetry']
  LOOP
   EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY',table_name);
   EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY',table_name);
