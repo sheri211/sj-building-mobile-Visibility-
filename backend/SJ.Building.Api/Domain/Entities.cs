@@ -29,3 +29,17 @@ public sealed class UserInvitation
  public Guid CreatedByUserId { get; set; }
  public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 }
+
+public sealed class UnitMembership
+{
+ public Guid Id { get; set; } = Guid.NewGuid();
+ public Guid OrganizationId { get; set; }
+ public Guid BuildingId { get; set; }
+ public Guid UnitId { get; set; }
+ public Guid UserId { get; set; }
+ public string OccupancyRole { get; set; } = "Owner";
+ public bool IsPrimary { get; set; }
+ public bool IsActive { get; set; } = true;
+ public DateOnly StartDate { get; set; }
+ public DateOnly? EndDate { get; set; }
+}
