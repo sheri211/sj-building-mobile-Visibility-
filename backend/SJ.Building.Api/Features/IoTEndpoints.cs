@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.RateLimiting;
 using System.Data;
 using System.Security.Cryptography;
 using System.Text;
@@ -11,7 +12,7 @@ public static class IoTEndpoints
  public sealed record IngestInput(long Sequence,DateTimeOffset ObservedAt,List<ReadingInput> Readings);
  public static IEndpointRouteBuilder MapIoTEndpoints(this IEndpointRouteBuilder app)
  {
-  var g=app.MapGroup("/api/v1/iot").WithTags("Smart Building");
+  var g=app.MapGroup("/api/v1/iot").WithTags("Smart Building").RequireRateLimiting("public-api");
   g.MapPost("/ingest",async(HttpContext context,IngestInput input,AppDbContext db)=>{
    if(!Guid.TryParse(context.Request.Headers["X-SJ-Device-Id"],out var deviceId))return Results.Unauthorized();
    var secret=context.Request.Headers["X-SJ-Device-Secret"].ToString();
