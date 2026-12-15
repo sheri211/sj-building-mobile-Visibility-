@@ -1,0 +1,23 @@
+name: SJ Building - AI Code Review
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  ai-code-review:
+    name: Review pull request
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Open-AI Code Review Action
+        uses: avijitliberty/ga-openai-codereviewer@v1.0.1
+        with:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_API_MODEL: gpt-4o-mini
+          exclude: "**/*.lock,**/*.md,.env,**/.env,**/*.pem,**/*secret*"
