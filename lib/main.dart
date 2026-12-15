@@ -1,3 +1,4 @@
+import 'widgets/operations_panels.dart';
 import 'pages/notifications_page.dart';
 import 'widgets/api_connection_panel.dart';
 import 'package:material_ui/material_ui.dart';
@@ -151,6 +152,8 @@ class ServicesPage extends StatelessWidget {
       const Heading(title: 'خدمات ساختمان', subtitle: 'ابزارهای اجرایی و ارتباطی'),
       const SizedBox(height: 16),
       for (final item in data) ...[ServiceTile(item: item), const SizedBox(height: 10)],
+      const BuildingSetupPanel(),
+      const MaintenanceRequestPanel(),
     ]);
   }
 }
@@ -205,6 +208,9 @@ class AdvancedPage extends StatelessWidget {
         ]),
       ),
       const SizedBox(height: 18),
+      const SmartDevicePanel(),
+      const CompanyPortfolioPanel(),
+      const SizedBox(height: 18),
       for (final group in groups) ...[
         Row(children: [
           Icon(group.icon, color: silver, size: 19),
@@ -247,9 +253,9 @@ class FinancePage extends StatelessWidget {
   Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(20), children: const [
     Heading(title: 'امور مالی', subtitle: 'مدیریت شفاف هزینه‌ها و درآمدها'),
     SizedBox(height: 18),
-    EmptyCard(icon: Icons.account_balance_wallet_outlined, title: 'دفتر مالی ساختمان', body: 'پس از اتصال امن به سرور، شارژ ماهانه، پرداخت‌ها، هزینه‌ها، بدهی واحدها و گزارش‌های مالی در این بخش نمایش داده می‌شوند.'),
+    EmptyCard(icon: Icons.account_balance_wallet_outlined, title: 'دفتر مالی ساختمان', body: 'شارژهای صادرشده و مانده واحدها از دفتر مالی سرور خوانده می‌شوند. در این نسخه درگاه پرداخت آنلاین هنوز متصل نیست.'),
     SizedBox(height: 12),
-    EmptyCard(icon: Icons.receipt_long_outlined, title: 'رسیدها و صورتحساب‌ها', body: 'سوابق معتبر پرداخت و اسناد مالی در این قسمت در دسترس خواهند بود.'),
+    FinanceOperationsPanel(),
   ]);
 }
 
