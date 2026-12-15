@@ -110,6 +110,7 @@ app.MapBuildingEndpoints();
 app.MapFinanceEndpoints();
 app.MapMaintenanceEndpoints();
 app.MapAdminNotificationEndpoints();
+app.MapIoTEndpoints();
 
 app.Run();
 
