@@ -22,6 +22,24 @@ Widget _panelCard(String title, String subtitle, IconData icon, Widget child) =>
   ]),
 );
 
+
+class RoleGate extends StatelessWidget {
+ const RoleGate({super.key, required this.allowedRoles, required this.child});
+ final Set<String> allowedRoles;
+ final Widget child;
+ @override
+ Widget build(BuildContext context) => ValueListenableBuilder<SjApiSession?>(
+  valueListenable: SjApiClient.instance.sessionState,
+  builder: (context, session, _) {
+   if (session == null || !allowedRoles.contains(session.role)) return const SizedBox.shrink();
+   return child;
+  },
+ );
+}
+const _buildingStaffRoles = <String>{'Manager','CompanyAdmin','SJ.SuperAdmin'};
+const _facilityStaffRoles = <String>{'Manager','Facilities','CompanyAdmin','SJ.SuperAdmin'};
+const _financeStaffRoles = <String>{'Manager','Accountant','CompanyAdmin','SJ.SuperAdmin'};
+
 Widget _field(TextEditingController c, String label, {String? hint, TextInputType? keyboard, int maxLines = 1}) => Padding(
   padding: const EdgeInsets.only(bottom: 9),
   child: TextField(
@@ -68,12 +86,13 @@ class _BuildingSetupPanelState extends State<BuildingSetupPanel>{
   finally{if(mounted)setState(()=>busy=false);}
  }
  @override void dispose(){for(final c in [name,address,block,floor,floorNo,unit,area,people]){c.dispose();}super.dispose();}
- @override Widget build(BuildContext context)=>_panelCard('ساختار ساختمان','ثبت پیاپی ساختمان، بلوک، طبقه و واحد در سرور',Icons.apartment_outlined,Column(children:[
-  _field(name,'نام ساختمان'),_field(address,'نشانی کامل'),_field(block,'نام بلوک'),_field(floor,'عنوان طبقه'),_field(floorNo,'شماره طبقه',keyboard:TextInputType.number),_field(unit,'شماره واحد'),_field(area,'متراژ (مترمربع)',keyboard:const TextInputType.numberWithOptions(decimal:true)),_field(people,'تعداد ساکنان',keyboard:TextInputType.number),
-  SizedBox(width:double.infinity,child:FilledButton(onPressed:busy?null:create,child:Text(busy?'در حال ثبت...':'ثبت ساختار ساختمان'))),
-  const SizedBox(height:8),Text(message,style:const TextStyle(color:_pMuted,fontSize:10,height:1.7)),
- ]));
-}
+ @override Widget build(BuildContext context)=>RoleGate(
+  allowedRoles: _buildingStaffRoles,
+  child: _panelCard('ساختار ساختمان','ثبت پیاپی ساختمان، بلوک، طبقه و واحد در سرور',Icons.apartment_outlined,Column(children:[
+   _field(name,'نام ساختمان'),_field(address,'نشانی کامل'),_field(block,'نام بلوک'),_field(floor,'عنوان طبقه'),_field(floorNo,'شماره طبقه',keyboard:TextInputType.number),_field(unit,'شماره واحد'),_field(area,'متراژ (مترمربع)',keyboard:const TextInputType.numberWithOptions(decimal:true)),_field(people,'تعداد ساکنان',keyboard:TextInputType.number),
+   SizedBox(width:double.infinity,child:FilledButton(onPressed:busy?null:create,child:Text(busy?'در حال ثبت...':'ثبت ساختار ساختمان'))),
+   const SizedBox(height:8),Text(message,style:const TextStyle(color:_pMuted,fontSize:10,height:1.7)),
+  ])));
 
 class MaintenanceRequestPanel extends StatefulWidget {
  const MaintenanceRequestPanel({super.key});
@@ -130,14 +149,23 @@ class _FinanceOperationsPanelState extends State<FinanceOperationsPanel>{
   await _run(()=>SjApiClient.instance.getJson('/api/v1/buildings/${building.text.trim()}/units/${unit.text.trim()}/statement'),'صورت‌حساب دریافت شد.');
  }
  @override void dispose(){for(final c in [building,title,fixed,area,occupants,equal,period,unit]){c.dispose();}super.dispose();}
- @override Widget build(BuildContext context)=>_panelCard('موتور مالی و شارژ','تعریف قاعده ترکیبی، صدور شارژ دوره و مشاهده مانده واحد',Icons.account_balance_wallet_outlined,Column(children:[
-  _field(building,'شناسه ساختمان (UUID)'),_field(title,'عنوان قاعده'),_field(fixed,'مبلغ ثابت هر واحد',keyboard:const TextInputType.numberWithOptions(decimal:true)),_field(area,'مبلغ هر مترمربع',keyboard:const TextInputType.numberWithOptions(decimal:true)),_field(occupants,'مبلغ هر نفر',keyboard:const TextInputType.numberWithOptions(decimal:true)),_field(equal,'سهم مساوی کل ساختمان',keyboard:const TextInputType.numberWithOptions(decimal:true)),_field(period,'تاریخ شروع/دوره (YYYY-MM-DD)'),
-  Row(children:[Expanded(child:OutlinedButton(onPressed:busy?null:saveRule,child:const Text('ثبت قاعده شارژ'))),const SizedBox(width:8),Expanded(child:FilledButton(onPressed:busy?null:runCharge,child:const Text('صدور شارژ')))]),
-  const Divider(color:_pLine,height:24),_field(unit,'شناسه واحد برای صورت‌حساب'),
-  SizedBox(width:double.infinity,child:OutlinedButton(onPressed:busy?null:statement,child:const Text('دریافت صورت‌حساب واحد'))),
-  const SizedBox(height:8),Text(message,style:const TextStyle(color:_pMuted,fontSize:10,height:1.7)),
- ]));
-}
+ @override Widget build(BuildContext context)=>ValueListenableBuilder<SjApiSession?>(
+  valueListenable: SjApiClient.instance.sessionState,
+  builder: (context, session, _) {
+   final canManage = _financeStaffRoles.contains(session?.role);
+   return _panelCard('موتور مالی و شارژ','تعریف قاعده ترکیبی، صدور شارژ دوره و مشاهده مانده واحد',Icons.account_balance_wallet_outlined,Column(children:[
+    _field(building,'شناسه ساختمان (UUID)'),
+    if(canManage)...[
+     _field(title,'عنوان قاعده'),_field(fixed,'مبلغ ثابت هر واحد',keyboard:const TextInputType.numberWithOptions(decimal:true)),_field(area,'مبلغ هر مترمربع',keyboard:const TextInputType.numberWithOptions(decimal:true)),_field(occupants,'مبلغ هر نفر',keyboard:const TextInputType.numberWithOptions(decimal:true)),_field(equal,'سهم مساوی کل ساختمان',keyboard:const TextInputType.numberWithOptions(decimal:true)),_field(period,'تاریخ شروع/دوره (YYYY-MM-DD)'),
+     Row(children:[Expanded(child:OutlinedButton(onPressed:busy?null:saveRule,child:const Text('ثبت قاعده شارژ'))),const SizedBox(width:8),Expanded(child:FilledButton(onPressed:busy?null:runCharge,child:const Text('صدور شارژ')))]),
+     const Divider(color:_pLine,height:24),
+    ],
+    _field(unit,'شناسه واحد برای صورت‌حساب'),
+    SizedBox(width:double.infinity,child:OutlinedButton(onPressed:busy?null:statement,child:const Text('دریافت صورت‌حساب واحد'))),
+    const SizedBox(height:8),Text(canManage?message:'ثبت قاعده و صدور شارژ فقط برای نقش‌های مالی مجاز است؛ دسترسی صورت‌حساب با عضویت واحد کنترل می‌شود.',style:const TextStyle(color:_pMuted,fontSize:10,height:1.7)),
+   ]));
+  },
+ );
 
 class SmartDevicePanel extends StatefulWidget {
  const SmartDevicePanel({super.key});
@@ -155,13 +183,14 @@ class _SmartDevicePanelState extends State<SmartDevicePanel>{
   finally{if(mounted)setState(()=>busy=false);}
  }
  @override void dispose(){for(final c in [building,name,type,external]){c.dispose();}super.dispose();}
- @override Widget build(BuildContext context)=>_panelCard('ثبت دستگاه هوشمند','ثبت سنسور و صدور کلید اختصاصی برای ارسال امن داده',Icons.sensors_outlined,Column(children:[
-  _field(building,'شناسه ساختمان (UUID)'),_field(name,'نام دستگاه'),_field(type,'نوع دستگاه'),_field(external,'شناسه سخت‌افزاری دستگاه'),
-  SizedBox(width:double.infinity,child:FilledButton(onPressed:busy?null:register,child:Text(busy?'در حال ثبت...':'ثبت دستگاه'))),
-  const SizedBox(height:8),Text(message,style:const TextStyle(color:_pMuted,fontSize:10,height:1.7)),
-  if(secret!=null)Container(padding:const EdgeInsets.all(10),decoration:BoxDecoration(color:_pRaised,borderRadius:BorderRadius.circular(10)),child:Row(children:[Expanded(child:SelectableText(secret!,style:const TextStyle(color:_pSilver,fontSize:10))),IconButton(onPressed:()=>Clipboard.setData(ClipboardData(text:secret!)),icon:const Icon(Icons.copy,color:_pSilver))])),
- ]));
-}
+ @override Widget build(BuildContext context)=>RoleGate(
+  allowedRoles: _facilityStaffRoles,
+  child: _panelCard('ثبت دستگاه هوشمند','ثبت سنسور و صدور کلید اختصاصی برای ارسال امن داده',Icons.sensors_outlined,Column(children:[
+   _field(building,'شناسه ساختمان (UUID)'),_field(name,'نام دستگاه'),_field(type,'نوع دستگاه'),_field(external,'شناسه سخت‌افزاری دستگاه'),
+   SizedBox(width:double.infinity,child:FilledButton(onPressed:busy?null:register,child:Text(busy?'در حال ثبت...':'ثبت دستگاه'))),
+   const SizedBox(height:8),Text(message,style:const TextStyle(color:_pMuted,fontSize:10,height:1.7)),
+   if(secret!=null)Container(padding:const EdgeInsets.all(10),decoration:BoxDecoration(color:_pRaised,borderRadius:BorderRadius.circular(10)),child:Row(children:[Expanded(child:SelectableText(secret!,style:const TextStyle(color:_pSilver,fontSize:10))),IconButton(onPressed:()=>Clipboard.setData(ClipboardData(text:secret!)),icon:const Icon(Icons.copy,color:_pSilver))])),
+  ])));
 
 class CompanyPortfolioPanel extends StatefulWidget {
  const CompanyPortfolioPanel({super.key});
@@ -181,15 +210,62 @@ class _CompanyPortfolioPanelState extends State<CompanyPortfolioPanel>{
   }catch(e){if(mounted)setState(()=>message=_apiMessage(e));}
   finally{if(mounted)setState(()=>busy=false);}
  }
- @override Widget build(BuildContext context)=>_panelCard('پنل مدیریت شرکت و SJ','خلاصه عملکرد سازمان و در صورت دسترسی، شاخص‌های کل پلتفرم',Icons.admin_panel_settings_outlined,Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-  SizedBox(width:double.infinity,child:FilledButton(onPressed:busy?null:load,child:Text(busy?'در حال دریافت...':'دریافت گزارش مدیریتی'))),
-  if(portfolio!=null)Wrap(spacing:8,runSpacing:8,children:[
-   _metric('ساختمان‌ها',portfolio!['buildings']),_metric('واحدها',portfolio!['units']),_metric('درخواست باز',portfolio!['openMaintenanceRequests']),_metric('مانده مطالبات',portfolio!['receivableBalance']),
-  ]),
-  if(platform!=null)Wrap(spacing:8,runSpacing:8,children:[
-   _metric('سازمان‌های فعال',platform!['activeOrganizations']),_metric('ساختمان‌های کل',platform!['activeBuildings']),_metric('اعضای فعال',platform!['activeMemberships']),
-  ]),
-  const SizedBox(height:8),Text(message,style:const TextStyle(color:_pMuted,fontSize:10,height:1.7)),
- ]));
+ @override Widget build(BuildContext context)=>RoleGate(
+  allowedRoles: const {'CompanyAdmin','SJ.SuperAdmin'},
+  child: _panelCard('پنل مدیریت شرکت و SJ','خلاصه عملکرد سازمان و در صورت دسترسی، شاخص‌های کل پلتفرم',Icons.admin_panel_settings_outlined,Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+   SizedBox(width:double.infinity,child:FilledButton(onPressed:busy?null:load,child:Text(busy?'در حال دریافت...':'دریافت گزارش مدیریتی'))),
+   if(portfolio!=null)Wrap(spacing:8,runSpacing:8,children:[
+    _metric('ساختمان‌ها',portfolio!['buildings']),_metric('واحدها',portfolio!['units']),_metric('درخواست باز',portfolio!['openMaintenanceRequests']),_metric('مانده مطالبات',portfolio!['receivableBalance']),
+   ]),
+   if(platform!=null)Wrap(spacing:8,runSpacing:8,children:[
+    _metric('سازمان‌های فعال',platform!['activeOrganizations']),_metric('ساختمان‌های کل',platform!['activeBuildings']),_metric('اعضای فعال',platform!['activeMemberships']),
+   ]),
+   const SizedBox(height:8),Text(message,style:const TextStyle(color:_pMuted,fontSize:10,height:1.7)),
+  ])));
  Widget _metric(String label,dynamic value)=>Container(padding:const EdgeInsets.all(10),decoration:BoxDecoration(color:_pRaised,borderRadius:BorderRadius.circular(10)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(value?.toString()??'—',style:const TextStyle(color:_pWhite,fontSize:15,fontWeight:FontWeight.w700)),Text(label,style:const TextStyle(color:_pMuted,fontSize:9))]));
+}
+
+
+class AssetRegistryPanel extends StatefulWidget {
+ const AssetRegistryPanel({super.key});
+ @override
+ State<AssetRegistryPanel> createState()=>_AssetRegistryPanelState();
+}
+class _AssetRegistryPanelState extends State<AssetRegistryPanel> {
+ final building=TextEditingController(),name=TextEditingController(),category=TextEditingController(),serial=TextEditingController(),warranty=TextEditingController(),service=TextEditingController();
+ bool busy=false;
+ String message='ثبت و مشاهده تجهیزات ساختمان؛ تاریخ‌ها با قالب YYYY-MM-DD وارد شوند.';
+ List<Map<String,dynamic>> assets=[];
+ Future<void> create() async {
+  if(busy)return;
+  setState(()=>busy=true);
+  try {
+   await SjApiClient.instance.postJson('/api/v1/assets',{
+    'buildingId':building.text.trim(),'name':name.text.trim(),'category':category.text.trim(),
+    'serialNumber':serial.text.trim().isEmpty?null:serial.text.trim(),
+    'warrantyUntil':warranty.text.trim().isEmpty?null:warranty.text.trim(),
+    'nextServiceOn':service.text.trim().isEmpty?null:service.text.trim(),
+   });
+   if(mounted)setState(()=>message='تجهیز در سرور ثبت شد.');
+   await load();
+  } catch(e) { if(mounted)setState(()=>message=_apiMessage(e)); }
+  finally { if(mounted)setState(()=>busy=false); }
+ }
+ Future<void> load() async {
+  if(building.text.trim().isEmpty){setState(()=>message='شناسه ساختمان را وارد کنید.');return;}
+  try {
+   final result=await SjApiClient.instance.getJson('/api/v1/buildings/${building.text.trim()}/assets');
+   final raw=result is Map?result['items']:result;
+   if(mounted)setState(()=>assets=raw is List?raw.whereType<Map>().map((x)=>Map<String,dynamic>.from(x)).toList():[]);
+  } catch(e) { if(mounted)setState(()=>message=_apiMessage(e)); }
+ }
+ @override void dispose(){for(final c in [building,name,category,serial,warranty,service]){c.dispose();}super.dispose();}
+ @override Widget build(BuildContext context)=>RoleGate(
+  allowedRoles:_facilityStaffRoles,
+  child:_panelCard('شناسنامه تجهیزات','ثبت دارایی، شماره سریال، گارانتی و موعد سرویس دوره‌ای',Icons.precision_manufacturing_outlined,Column(children:[
+   _field(building,'شناسه ساختمان (UUID)'),_field(name,'نام تجهیز'),_field(category,'دسته‌بندی'),_field(serial,'شماره سریال (اختیاری)'),_field(warranty,'پایان گارانتی (YYYY-MM-DD)'),_field(service,'سرویس بعدی (YYYY-MM-DD)'),
+   Row(children:[Expanded(child:FilledButton(onPressed:busy?null:create,child:Text(busy?'در حال ثبت...':'ثبت تجهیز'))),const SizedBox(width:8),OutlinedButton(onPressed:busy?null:load,child:const Text('بارگذاری'))]),
+   const SizedBox(height:8),Text(message,style:const TextStyle(color:_pMuted,fontSize:10,height:1.7)),
+   for(final a in assets.take(12))ListTile(dense:true,contentPadding:EdgeInsets.zero,title:Text(a['name']?.toString()??'تجهیز',style:const TextStyle(color:_pWhite,fontSize:11)),subtitle:Text('سرویس بعدی: ${a['nextServiceOn']??'ثبت نشده'}',style:const TextStyle(color:_pMuted,fontSize:10))),
+  ])));
 }
