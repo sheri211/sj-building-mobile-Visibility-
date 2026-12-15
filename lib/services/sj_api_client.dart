@@ -127,6 +127,17 @@ class SjApiClient {
     sessionState.value = SjApiSession(baseUrl: normalized, organizationId: organizationId, role: role, displayName: displayName.trim());
   }
 
+  Future<void> validateSession() async {
+    final current = await session();
+    if (current == null) throw const SjApiException('نشستی برای اعتبارسنجی وجود ندارد.');
+    try {
+      await getJson('/api/v1/auth/me');
+    } on SjApiException catch (error) {
+      if (error.statusCode != 401) sessionState.value = null;
+      rethrow;
+    }
+  }
+
   Future<dynamic> getJson(String path) => _request('GET', path);
   Future<dynamic> postJson(String path, Map<String, dynamic> body) => _request('POST', path, body: body);
   Future<dynamic> patchJson(String path, Map<String, dynamic> body) => _request('PATCH', path, body: body);
