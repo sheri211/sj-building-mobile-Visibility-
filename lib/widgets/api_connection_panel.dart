@@ -1,3 +1,11 @@
+const bg = Color(0xFF0B0C0D);
+const panel = Color(0xFF15191C);
+const raised = Color(0xFF202529);
+const line = Color(0xFF2B3135);
+const muted = Color(0xFF9BA3A9);
+const white = Color(0xFFE9EAEB);
+const silver = Color(0xFFC5CBD0);
+
 import 'package:material_ui/material_ui.dart';
 import '../services/sj_api_client.dart';
 
@@ -97,7 +105,7 @@ class _ApiConnectionPanelState extends State<ApiConnectionPanel> {
         const Icon(Icons.cloud_done_outlined, color: silver, size: 21),
         const SizedBox(width: 9),
         const Expanded(child: Text('اتصال امن به سرور SJ', style: TextStyle(color: white, fontSize: 14, fontWeight: FontWeight.w700))),
-        if (connected) tag('متصل'),
+        if (connected) const Text('متصل', style: TextStyle(color: silver, fontSize: 10, fontWeight: FontWeight.w700)),
       ]),
       const SizedBox(height: 8),
       const Text('آدرس سرور باید HTTPS باشد. اطلاعات ورود و توکن در حافظه امن اندروید نگهداری می‌شوند.', style: TextStyle(color: muted, fontSize: 10, height: 1.8)),
