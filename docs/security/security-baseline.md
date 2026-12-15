@@ -56,3 +56,19 @@ Primary reference: [OWASP Application Security Verification Standard (ASVS)](htt
 - Independent penetration test with remediation and retest.
 - Backup restore and disaster-recovery exercise.
 - Privacy/data-retention and incident-response procedures.
+
+
+## Implemented controls in the core API branch (verification status is limited)
+- ASP.NET Core Identity password hashing, minimum 12-character password policy, complexity requirements and five-failure lockout.
+- 15-minute signed JWT access tokens with issuer, audience, signature and lifetime validation. Refresh-token rotation and immediate revocation are not yet implemented.
+- Organization membership is required at login; role and organization claims are issued from the server-side membership row.
+- A one-time bootstrap endpoint is protected by a high-entropy secret and becomes unusable after the first user exists. Remove the bootstrap secret immediately after first provisioning.
+- One-time invitation tokens are 256-bit random values; only SHA-256 hashes are stored; tokens expire after 24 hours and are consumed once.
+- Authenticated request middleware establishes tenant context on the same PostgreSQL connection, then clears it before returning the connection to the pool.
+- SQL schema enables and forces RLS on organization-owned data tables. CI verifies cross-organization reads and writes are denied using a non-owner, non-superuser role.
+- Residents are restricted to active unit memberships for their unit list, unit-specific maintenance requests and unit financial statements.
+- Device credentials are random and returned once; only SHA-256 hashes are stored. Telemetry ingestion checks a monotonic sequence number and timestamp window.
+- Gitleaks, Flutter analysis/tests, .NET build/unit tests, and PostgreSQL schema/RLS checks run in GitHub Actions.
+
+## RLS exceptions requiring explicit review
+AspNetUsers and the standard ASP.NET Identity tables remain outside tenant RLS because login and identity-store operations are global. UserInvitations is queried only by a high-entropy one-time token hash during anonymous acceptance. RegisteredDevices is queried by device ID before the organization is known, then secret-verified and tenant-scoped for telemetry writes. These exceptions are documented and must be included in an independent security review. The runtime database account must not be a superuser, table owner or BYPASSRLS role.

@@ -1,3 +1,6 @@
+import 'widgets/operations_panels.dart';
+import 'pages/notifications_page.dart';
+import 'widgets/api_connection_panel.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() => runApp(const SJBuildingApp());
@@ -55,7 +58,7 @@ class _MainShellState extends State<MainShell> {
       actions: [
         IconButton(
           tooltip: 'اعلان‌ها',
-          onPressed: () => info(context, 'اعلان‌ها', 'مرکز اعلان‌ها در مرحله بعدی توسعه فعال می‌شود.'),
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NotificationsPage())),
           icon: const Icon(Icons.notifications_none_rounded, color: white),
         ),
         const SizedBox(width: 8),
@@ -92,38 +95,14 @@ class DashboardPage extends StatelessWidget {
           borderRadius: BorderRadius.circular(22),
           border: Border.all(color: line),
         ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            const Expanded(child: Text('مدیریت هوشمند ساختمان', style: TextStyle(color: white, fontSize: 18, fontWeight: FontWeight.w700))),
-            tag('نسخه آزمایشی'),
-          ]),
-          const SizedBox(height: 10),
-          const Text('همه امور ساختمان، شفاف و یکپارچه', style: TextStyle(color: muted, fontSize: 12)),
-          const SizedBox(height: 24),
-          const Row(children: [
-            Icon(Icons.apartment, size: 18, color: silver),
-            SizedBox(width: 8),
-            Text('ساختمان نمونه', style: TextStyle(color: white, fontWeight: FontWeight.w600)),
-            Spacer(),
-            Icon(Icons.keyboard_arrow_down, color: muted),
-          ]),
+        child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('مدیریت هوشمند ساختمان', style: TextStyle(color: white, fontSize: 18, fontWeight: FontWeight.w700)),
+          SizedBox(height: 10),
+          Text('اطلاعات و عملیات بر اساس سطح دسترسی حساب شما', style: TextStyle(color: muted, fontSize: 12)),
         ]),
       ),
+      const LiveDashboardPanel(),
       const SizedBox(height: 22),
-      const Heading(title: 'وضعیت ساختمان', subtitle: 'اطلاعات نمونه برای پیش‌نمایش رابط کاربری'),
-      const SizedBox(height: 12),
-      const Row(children: [
-        Expanded(child: Metric(icon: Icons.meeting_room_outlined, label: 'تعداد واحد', value: '—')),
-        SizedBox(width: 10),
-        Expanded(child: Metric(icon: Icons.people_outline, label: 'ساکنان', value: '—')),
-      ]),
-      const SizedBox(height: 10),
-      const Row(children: [
-        Expanded(child: Metric(icon: Icons.pending_actions, label: 'درخواست باز', value: '—')),
-        SizedBox(width: 10),
-        Expanded(child: Metric(icon: Icons.payments_outlined, label: 'مانده شارژ', value: '—')),
-      ]),
-      const SizedBox(height: 24),
       const Heading(title: 'دسترسی سریع', subtitle: 'بخش‌های اصلی سامانه'),
       const SizedBox(height: 12),
       const QuickGrid(),
@@ -149,6 +128,10 @@ class ServicesPage extends StatelessWidget {
       const Heading(title: 'خدمات ساختمان', subtitle: 'ابزارهای اجرایی و ارتباطی'),
       const SizedBox(height: 16),
       for (final item in data) ...[ServiceTile(item: item), const SizedBox(height: 10)],
+      const BuildingSetupPanel(),
+      const UnitMemberAssignmentPanel(),
+      const MaintenanceRequestPanel(),
+      const AssetRegistryPanel(),
     ]);
   }
 }
@@ -203,6 +186,9 @@ class AdvancedPage extends StatelessWidget {
         ]),
       ),
       const SizedBox(height: 18),
+      const SmartDevicePanel(),
+      const CompanyPortfolioPanel(),
+      const SizedBox(height: 18),
       for (final group in groups) ...[
         Row(children: [
           Icon(group.icon, color: silver, size: 19),
@@ -245,9 +231,9 @@ class FinancePage extends StatelessWidget {
   Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(20), children: const [
     Heading(title: 'امور مالی', subtitle: 'مدیریت شفاف هزینه‌ها و درآمدها'),
     SizedBox(height: 18),
-    EmptyCard(icon: Icons.account_balance_wallet_outlined, title: 'دفتر مالی ساختمان', body: 'پس از اتصال امن به سرور، شارژ ماهانه، پرداخت‌ها، هزینه‌ها، بدهی واحدها و گزارش‌های مالی در این بخش نمایش داده می‌شوند.'),
+    EmptyCard(icon: Icons.account_balance_wallet_outlined, title: 'دفتر مالی ساختمان', body: 'شارژهای صادرشده و مانده واحدها از دفتر مالی سرور خوانده می‌شوند. در این نسخه درگاه پرداخت آنلاین هنوز متصل نیست.'),
     SizedBox(height: 12),
-    EmptyCard(icon: Icons.receipt_long_outlined, title: 'رسیدها و صورتحساب‌ها', body: 'سوابق معتبر پرداخت و اسناد مالی در این قسمت در دسترس خواهند بود.'),
+    FinanceOperationsPanel(),
   ]);
 }
 
@@ -255,13 +241,13 @@ class AccountPage extends StatelessWidget {
   const AccountPage({super.key});
   @override
   Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(20), children: const [
-    Heading(title: 'حساب کاربری', subtitle: 'هویت و تنظیمات دسترسی'),
+    Heading(title: 'حساب کاربری', subtitle: 'هویت، دسترسی و اتصال به سامانه'),
     SizedBox(height: 18),
-    EmptyCard(icon: Icons.verified_user_outlined, title: 'ورود امن', body: 'ورود با شماره موبایل یا ایمیل، مدیریت نشست‌ها و تأیید دومرحله‌ای در مرحله پیاده‌سازی احراز هویت اضافه می‌شود.'),
+    ApiConnectionPanel(),
+    SizedBox(height: 14),
+    EmptyCard(icon: Icons.language, title: 'زبان و تنظیمات', body: 'زبان فارسی، انگلیسی و آلمانی در نقشه توسعه محصول قرار دارند.'),
     SizedBox(height: 12),
-    EmptyCard(icon: Icons.language, title: 'زبان و تنظیمات', body: 'زبان فارسی، انگلیسی و آلمانی در نقشه راه محصول قرار دارند.'),
-    SizedBox(height: 12),
-    EmptyCard(icon: Icons.support_agent, title: 'پشتیبانی SJ', body: 'مرکز پشتیبانی و ثبت تیکت پس از راه‌اندازی سرویس فعال خواهد شد.'),
+    EmptyCard(icon: Icons.support_agent, title: 'پشتیبانی SJ', body: 'مرکز پشتیبانی و ثبت تیکت پس از اتصال سرویس پشتیبانی فعال می‌شود.'),
   ]);
 }
 
