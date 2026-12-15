@@ -29,7 +29,22 @@ class _ApiConnectionPanelState extends State<ApiConnectionPanel> {
   @override
   void initState() {
     super.initState();
+    SjApiClient.instance.sessionState.addListener(_onSessionChanged);
     _load();
+  }
+
+  void _onSessionChanged() {
+    final session = SjApiClient.instance.sessionState.value;
+    if (!mounted) return;
+    setState(() {
+      connected = session != null;
+      role = session?.role ?? '';
+      if (session != null) {
+        base.text = session.baseUrl;
+        organization.text = session.organizationId;
+        status = 'حساب کاربری فعال است؛ دسترسی‌ها توسط سرور کنترل می‌شوند.';
+      }
+    });
   }
 
   Future<void> _load() async {
@@ -104,6 +119,7 @@ class _ApiConnectionPanelState extends State<ApiConnectionPanel> {
 
   @override
   void dispose() {
+    SjApiClient.instance.sessionState.removeListener(_onSessionChanged);
     base.dispose();
     user.dispose();
     password.dispose();
