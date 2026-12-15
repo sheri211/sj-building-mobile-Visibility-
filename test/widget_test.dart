@@ -7,7 +7,8 @@ void main() {
     await tester.pumpWidget(const SJBuildingApp());
     expect(find.text('SJ BUILDING'), findsOneWidget);
     expect(find.text('مدیریت هوشمند ساختمان'), findsOneWidget);
-    expect(find.text('نسخه آزمایشی'), findsOneWidget);
+    expect(find.text('وضعیت زنده سامانه'), findsOneWidget);
+    expect(find.text('نسخه آزمایشی'), findsNothing);
     expect(find.text('خانه'), findsOneWidget);
   });
 
