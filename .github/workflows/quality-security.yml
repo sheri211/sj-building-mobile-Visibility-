@@ -49,6 +49,8 @@ jobs:
         run: dotnet restore backend/SJ.Building.Api/SJ.Building.Api.csproj -warnaserror:NU1902,NU1903
       - name: Build
         run: dotnet build backend/SJ.Building.Api/SJ.Building.Api.csproj --configuration Release --no-restore
+      - name: Run backend unit tests
+        run: dotnet test backend/SJ.Building.Api.Tests/SJ.Building.Api.Tests.csproj --configuration Release
 
   secret-scan:
     name: Scan repository for exposed secrets
