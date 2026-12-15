@@ -37,4 +37,18 @@ public sealed class ChargeCalculatorTests
  {
   Assert.Throws<ArgumentException>(()=>ChargeCalculator.Calculate(Array.Empty<BuildingUnit>(),new ChargeRule{FixedPerUnit=1}));
  }
+ [Fact]
+ public void DistributesEqualShareRemainderInCentsWithoutLosingMoney()
+ {
+  var units=new[]{
+   new BuildingUnit{Id=Guid.NewGuid(),UnitNumber="3",AreaSquareMeters=1},
+   new BuildingUnit{Id=Guid.NewGuid(),UnitNumber="1",AreaSquareMeters=1},
+   new BuildingUnit{Id=Guid.NewGuid(),UnitNumber="2",AreaSquareMeters=1}
+  };
+  var result=ChargeCalculator.Calculate(units,new ChargeRule{EqualBuildingShare=100m});
+  Assert.Equal(100m,result.Sum(x=>x.Amount));
+  Assert.Equal(33.34m,result.Single(x=>x.UnitId==units.Single(u=>u.UnitNumber=="1").Id).Amount);
+  Assert.Equal(33.33m,result.Single(x=>x.UnitId==units.Single(u=>u.UnitNumber=="2").Id).Amount);
+  Assert.Equal(33.33m,result.Single(x=>x.UnitId==units.Single(u=>u.UnitNumber=="3").Id).Amount);
+ }
 }
