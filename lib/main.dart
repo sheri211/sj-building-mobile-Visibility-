@@ -1,3 +1,4 @@
+import 'pages/notifications_page.dart';
 import 'widgets/api_connection_panel.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -56,7 +57,7 @@ class _MainShellState extends State<MainShell> {
       actions: [
         IconButton(
           tooltip: 'اعلان‌ها',
-          onPressed: () => info(context, 'اعلان‌ها', 'مرکز اعلان‌ها در مرحله بعدی توسعه فعال می‌شود.'),
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NotificationsPage())),
           icon: const Icon(Icons.notifications_none_rounded, color: white),
         ),
         const SizedBox(width: 8),
