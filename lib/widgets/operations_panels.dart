@@ -1,0 +1,195 @@
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+import '../services/sj_api_client.dart';
+
+const _pPanel = Color(0xFF15191C);
+const _pRaised = Color(0xFF202529);
+const _pLine = Color(0xFF2B3135);
+const _pMuted = Color(0xFF9BA3A9);
+const _pWhite = Color(0xFFE9EAEB);
+const _pSilver = Color(0xFFC5CBD0);
+
+Widget _panelCard(String title, String subtitle, IconData icon, Widget child) => Container(
+  margin: const EdgeInsets.only(top: 14),
+  padding: const EdgeInsets.all(15),
+  decoration: BoxDecoration(color: _pPanel, borderRadius: BorderRadius.circular(17), border: Border.all(color: _pLine)),
+  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    Row(children: [Icon(icon, color: _pSilver, size: 20), const SizedBox(width: 9), Expanded(child: Text(title, style: const TextStyle(color: _pWhite, fontWeight: FontWeight.w700, fontSize: 13)))]),
+    const SizedBox(height: 5),
+    Text(subtitle, style: const TextStyle(color: _pMuted, fontSize: 10, height: 1.7)),
+    const SizedBox(height: 12),
+    child,
+  ]),
+);
+
+Widget _field(TextEditingController c, String label, {String? hint, TextInputType? keyboard, int maxLines = 1}) => Padding(
+  padding: const EdgeInsets.only(bottom: 9),
+  child: TextField(
+    controller: c,
+    keyboardType: keyboard,
+    maxLines: maxLines,
+    style: const TextStyle(color: _pWhite, fontSize: 12),
+    decoration: InputDecoration(
+      labelText: label, hintText: hint,
+      labelStyle: const TextStyle(color: _pMuted, fontSize: 11),
+      hintStyle: const TextStyle(color: _pMuted, fontSize: 10),
+      filled: true, fillColor: _pRaised,
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(11), borderSide: const BorderSide(color: _pLine)),
+      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(11), borderSide: const BorderSide(color: _pLine)),
+      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(11), borderSide: const BorderSide(color: _pSilver)),
+    ),
+  ),
+);
+
+String _apiMessage(Object error) => error is SjApiException ? error.message : 'عملیات انجام نشد؛ اتصال سرور را بررسی کنید.';
+String? _idOf(dynamic value) => value is Map ? value['id']?.toString() : null;
+
+class BuildingSetupPanel extends StatefulWidget {
+ const BuildingSetupPanel({super.key});
+ @override
+ State<BuildingSetupPanel> createState()=>_BuildingSetupPanelState();
+}
+class _BuildingSetupPanelState extends State<BuildingSetupPanel>{
+ final name=TextEditingController(),address=TextEditingController(),block=TextEditingController(text:'بلوک A'),floor=TextEditingController(text:'طبقه همکف'),floorNo=TextEditingController(text:'0'),unit=TextEditingController(),area=TextEditingController(),people=TextEditingController(text:'1');
+ bool busy=false;String message='ساختمان، بلوک، طبقه و اولین واحد را به‌ترتیب در سرور ثبت می‌کند.';
+ Future<void> create()async{
+  if(busy)return;setState(()=>busy=true);
+  try{
+   final b=await SjApiClient.instance.postJson('/api/v1/buildings',{'name':name.text.trim(),'address':address.text.trim(),'timeZone':'Asia/Tehran'});
+   final buildingId=_idOf(b);if(buildingId==null)throw const SjApiException('سرور شناسه ساختمان را برنگرداند.');
+   final blockResult=await SjApiClient.instance.postJson('/api/v1/buildings/$buildingId/blocks',{'name':block.text.trim(),'sortOrder':0});
+   final blockId=_idOf(blockResult);
+   final floorResult=await SjApiClient.instance.postJson('/api/v1/buildings/$buildingId/floors',{'name':floor.text.trim(),'floorNumber':int.parse(floorNo.text),'blockId':blockId});
+   final floorId=_idOf(floorResult);if(floorId==null)throw const SjApiException('طبقه ثبت شد اما شناسه آن دریافت نشد.');
+   final unitResult=await SjApiClient.instance.postJson('/api/v1/buildings/$buildingId/floors/$floorId/units',{'unitNumber':unit.text.trim(),'areaSquareMeters':double.parse(area.text),'occupantCount':int.parse(people.text)});
+   final unitId=_idOf(unitResult);
+   if(mounted)setState(()=>message='ساختمان و ساختار اولیه ثبت شد. شناسه ساختمان: $buildingId | شناسه واحد: $unitId');
+  }catch(e){if(mounted)setState(()=>message=_apiMessage(e));}
+  finally{if(mounted)setState(()=>busy=false);}
+ }
+ @override void dispose(){for(final c in [name,address,block,floor,floorNo,unit,area,people]){c.dispose();}super.dispose();}
+ @override Widget build(BuildContext context)=>_panelCard('ساختار ساختمان','ثبت پیاپی ساختمان، بلوک، طبقه و واحد در سرور',Icons.apartment_outlined,Column(children:[
+  _field(name,'نام ساختمان'),_field(address,'نشانی کامل'),_field(block,'نام بلوک'),_field(floor,'عنوان طبقه'),_field(floorNo,'شماره طبقه',keyboard:TextInputType.number),_field(unit,'شماره واحد'),_field(area,'متراژ (مترمربع)',keyboard:const TextInputType.numberWithOptions(decimal:true)),_field(people,'تعداد ساکنان',keyboard:TextInputType.number),
+  SizedBox(width:double.infinity,child:FilledButton(onPressed:busy?null:create,child:Text(busy?'در حال ثبت...':'ثبت ساختار ساختمان'))),
+  const SizedBox(height:8),Text(message,style:const TextStyle(color:_pMuted,fontSize:10,height:1.7)),
+ ]));
+}
+
+class MaintenanceRequestPanel extends StatefulWidget {
+ const MaintenanceRequestPanel({super.key});
+ @override
+ State<MaintenanceRequestPanel> createState()=>_MaintenanceRequestPanelState();
+}
+class _MaintenanceRequestPanelState extends State<MaintenanceRequestPanel>{
+ final building=TextEditingController(),unit=TextEditingController(),title=TextEditingController(),description=TextEditingController();
+ String priority='Normal',message='درخواست به سرور ارسال می‌شود و در سوابق قابل پیگیری خواهد بود.';
+ bool busy=false;List<Map<String,dynamic>> requests=[];
+ Future<void> submit()async{
+  if(busy)return;setState(()=>busy=true);
+  try{
+   await SjApiClient.instance.postJson('/api/v1/maintenance-requests',{'buildingId':building.text.trim(),'unitId':unit.text.trim().isEmpty?null:unit.text.trim(),'title':title.text.trim(),'description':description.text.trim(),'priority':priority});
+   if(mounted)setState(()=>message='درخواست تعمیرات با موفقیت در سرور ثبت شد.');
+   await load();
+  }catch(e){if(mounted)setState(()=>message=_apiMessage(e));}
+  finally{if(mounted)setState(()=>busy=false);}
+ }
+ Future<void> load()async{
+  try{final result=await SjApiClient.instance.getJson('/api/v1/maintenance-requests');final raw=result is Map?result['items']:result;if(mounted)setState(()=>requests=raw is List?raw.whereType<Map>().map((x)=>Map<String,dynamic>.from(x)).toList():[]);}catch(e){if(mounted)setState(()=>message=_apiMessage(e));}
+ }
+ @override void dispose(){for(final c in [building,unit,title,description]){c.dispose();}super.dispose();}
+ @override Widget build(BuildContext context)=>_panelCard('درخواست تعمیرات','ثبت خرابی و مشاهده درخواست‌های مجاز حساب واردشده',Icons.home_repair_service_outlined,Column(children:[
+  _field(building,'شناسه ساختمان (UUID)'),_field(unit,'شناسه واحد (اختیاری)'),_field(title,'عنوان خرابی'),_field(description,'شرح کامل خرابی',maxLines:3),
+  DropdownButtonFormField<String>(value:priority,dropdownColor:_pRaised,decoration:const InputDecoration(labelText:'اولویت',labelStyle:TextStyle(color:_pMuted,fontSize:11)),items:const [DropdownMenuItem(value:'Low',child:Text('کم')),DropdownMenuItem(value:'Normal',child:Text('عادی')),DropdownMenuItem(value:'High',child:Text('زیاد')),DropdownMenuItem(value:'Urgent',child:Text('فوری'))],onChanged:(v)=>setState(()=>priority=v??'Normal')),
+  const SizedBox(height:10),Row(children:[Expanded(child:FilledButton(onPressed:busy?null:submit,child:Text(busy?'در حال ارسال...':'ثبت درخواست'))),const SizedBox(width:8),OutlinedButton(onPressed:busy?null:load,child:const Text('بارگذاری سوابق'))]),
+  const SizedBox(height:8),Text(message,style:const TextStyle(color:_pMuted,fontSize:10,height:1.7)),
+  for(final r in requests.take(8))ListTile(dense:true,contentPadding:EdgeInsets.zero,title:Text(r['title']?.toString()??'درخواست',style:const TextStyle(color:_pWhite,fontSize:11)),subtitle:Text('وضعیت: ${r['status']??'—'} | اولویت: ${r['priority']??'—'}',style:const TextStyle(color:_pMuted,fontSize:10))),
+ ]));
+}
+
+class FinanceOperationsPanel extends StatefulWidget {
+ const FinanceOperationsPanel({super.key});
+ @override
+ State<FinanceOperationsPanel> createState()=>_FinanceOperationsPanelState();
+}
+class _FinanceOperationsPanelState extends State<FinanceOperationsPanel>{
+ final building=TextEditingController(),title=TextEditingController(text:'شارژ ماهانه'),fixed=TextEditingController(text:'0'),area=TextEditingController(text:'0'),occupants=TextEditingController(text:'0'),equal=TextEditingController(text:'0'),period=TextEditingController(text:DateTime(DateTime.now().year,DateTime.now().month).toIso8601String().substring(0,10)),unit=TextEditingController();
+ bool busy=false;String message='ابتدا قاعده شارژ را ثبت کنید؛ سپس صدور شارژ برای همان دوره را اجرا کنید.';
+ Future<void> saveRule()async{
+  await _run(()=>SjApiClient.instance.postJson('/api/v1/buildings/${building.text.trim()}/charge-rules',{'title':title.text.trim(),'fixedPerUnit':double.parse(fixed.text),'perSquareMeter':double.parse(area.text),'perOccupant':double.parse(occupants.text),'equalBuildingShare':double.parse(equal.text),'effectiveFrom':period.text.trim()}),'قاعده شارژ ثبت شد.');
+ }
+ Future<void> runCharge()async{
+  await _run(()=>SjApiClient.instance.postJson('/api/v1/buildings/${building.text.trim()}/charge-runs',{'period':period.text.trim()}),'شارژ دوره صادر شد.');
+ }
+ Future<void> _run(Future<dynamic> Function() action,String success)async{
+  if(busy)return;setState(()=>busy=true);
+  try{final result=await action();if(mounted)setState(()=>message=result is Map?'$success مبلغ کل: ${result['total']??'ثبت شد'}':'$success');}
+  catch(e){if(mounted)setState(()=>message=_apiMessage(e));}
+  finally{if(mounted)setState(()=>busy=false);}
+ }
+ Future<void> statement()async{
+  await _run(()=>SjApiClient.instance.getJson('/api/v1/buildings/${building.text.trim()}/units/${unit.text.trim()}/statement'),'صورت‌حساب دریافت شد.');
+ }
+ @override void dispose(){for(final c in [building,title,fixed,area,occupants,equal,period,unit]){c.dispose();}super.dispose();}
+ @override Widget build(BuildContext context)=>_panelCard('موتور مالی و شارژ','تعریف قاعده ترکیبی، صدور شارژ دوره و مشاهده مانده واحد',Icons.account_balance_wallet_outlined,Column(children:[
+  _field(building,'شناسه ساختمان (UUID)'),_field(title,'عنوان قاعده'),_field(fixed,'مبلغ ثابت هر واحد',keyboard:const TextInputType.numberWithOptions(decimal:true)),_field(area,'مبلغ هر مترمربع',keyboard:const TextInputType.numberWithOptions(decimal:true)),_field(occupants,'مبلغ هر نفر',keyboard:const TextInputType.numberWithOptions(decimal:true)),_field(equal,'سهم مساوی کل ساختمان',keyboard:const TextInputType.numberWithOptions(decimal:true)),_field(period,'تاریخ شروع/دوره (YYYY-MM-DD)'),
+  Row(children:[Expanded(child:OutlinedButton(onPressed:busy?null:saveRule,child:const Text('ثبت قاعده شارژ'))),const SizedBox(width:8),Expanded(child:FilledButton(onPressed:busy?null:runCharge,child:const Text('صدور شارژ')))]),
+  const Divider(color:_pLine,height:24),_field(unit,'شناسه واحد برای صورت‌حساب'),
+  SizedBox(width:double.infinity,child:OutlinedButton(onPressed:busy?null:statement,child:const Text('دریافت صورت‌حساب واحد'))),
+  const SizedBox(height:8),Text(message,style:const TextStyle(color:_pMuted,fontSize:10,height:1.7)),
+ ]));
+}
+
+class SmartDevicePanel extends StatefulWidget {
+ const SmartDevicePanel({super.key});
+ @override
+ State<SmartDevicePanel> createState()=>_SmartDevicePanelState();
+}
+class _SmartDevicePanelState extends State<SmartDevicePanel>{
+ final building=TextEditingController(),name=TextEditingController(),type=TextEditingController(text:'WaterLeakSensor'),external=TextEditingController();
+ bool busy=false;String message='پس از ثبت دستگاه، کلید محرمانه فقط یک‌بار نمایش داده می‌شود.';
+ String? secret;
+ Future<void> register()async{
+  if(busy)return;setState(()=>busy=true);
+  try{final result=await SjApiClient.instance.postJson('/api/v1/devices',{'buildingId':building.text.trim(),'name':name.text.trim(),'deviceType':type.text.trim(),'externalDeviceId':external.text.trim()});if(mounted)setState(()=>secret=result['deviceSecret']?.toString());if(mounted)setState(()=>message='دستگاه ثبت شد. کلید را همین حالا کپی و در تنظیمات امن Firmware ذخیره کنید.');}
+  catch(e){if(mounted)setState(()=>message=_apiMessage(e));}
+  finally{if(mounted)setState(()=>busy=false);}
+ }
+ @override void dispose(){for(final c in [building,name,type,external]){c.dispose();}super.dispose();}
+ @override Widget build(BuildContext context)=>_panelCard('ثبت دستگاه هوشمند','ثبت سنسور و صدور کلید اختصاصی برای ارسال امن داده',Icons.sensors_outlined,Column(children:[
+  _field(building,'شناسه ساختمان (UUID)'),_field(name,'نام دستگاه'),_field(type,'نوع دستگاه'),_field(external,'شناسه سخت‌افزاری دستگاه'),
+  SizedBox(width:double.infinity,child:FilledButton(onPressed:busy?null:register,child:Text(busy?'در حال ثبت...':'ثبت دستگاه'))),
+  const SizedBox(height:8),Text(message,style:const TextStyle(color:_pMuted,fontSize:10,height:1.7)),
+  if(secret!=null)Container(padding:const EdgeInsets.all(10),decoration:BoxDecoration(color:_pRaised,borderRadius:BorderRadius.circular(10)),child:Row(children:[Expanded(child:SelectableText(secret!,style:const TextStyle(color:_pSilver,fontSize:10))),IconButton(onPressed:()=>Clipboard.setData(ClipboardData(text:secret!)),icon:const Icon(Icons.copy,color:_pSilver))])),
+ ]));
+}
+
+class CompanyPortfolioPanel extends StatefulWidget {
+ const CompanyPortfolioPanel({super.key});
+ @override
+ State<CompanyPortfolioPanel> createState()=>_CompanyPortfolioPanelState();
+}
+class _CompanyPortfolioPanelState extends State<CompanyPortfolioPanel>{
+ bool busy=false;String message='اطلاعات مدیریتی فقط برای نقش‌های مجاز سرور نمایش داده می‌شود.';
+ Map<String,dynamic>? portfolio,platform;
+ Future<void> load()async{
+  if(busy)return;setState(()=>busy=true);
+  try{
+   final a=await SjApiClient.instance.getJson('/api/v1/company/portfolio');
+   if(mounted)setState(()=>portfolio=Map<String,dynamic>.from(a as Map));
+   try{final b=await SjApiClient.instance.getJson('/api/v1/sj/overview');if(mounted)setState(()=>platform=Map<String,dynamic>.from(b as Map));}catch(_){platform=null;}
+   if(mounted)setState(()=>message='گزارش از سرور دریافت شد.');
+  }catch(e){if(mounted)setState(()=>message=_apiMessage(e));}
+  finally{if(mounted)setState(()=>busy=false);}
+ }
+ @override Widget build(BuildContext context)=>_panelCard('پنل مدیریت شرکت و SJ','خلاصه عملکرد سازمان و در صورت دسترسی، شاخص‌های کل پلتفرم',Icons.admin_panel_settings_outlined,Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+  SizedBox(width:double.infinity,child:FilledButton(onPressed:busy?null:load,child:Text(busy?'در حال دریافت...':'دریافت گزارش مدیریتی'))),
+  if(portfolio!=null)Wrap(spacing:8,runSpacing:8,children:[
+   _metric('ساختمان‌ها',portfolio!['buildings']),_metric('واحدها',portfolio!['units']),_metric('درخواست باز',portfolio!['openMaintenanceRequests']),_metric('مانده مطالبات',portfolio!['receivableBalance']),
+  ]),
+  if(platform!=null)Wrap(spacing:8,runSpacing:8,children:[
+   _metric('سازمان‌های فعال',platform!['activeOrganizations']),_metric('ساختمان‌های کل',platform!['activeBuildings']),_metric('اعضای فعال',platform!['activeMemberships']),
+  ]),
+  const SizedBox(height:8),Text(message,style:const TextStyle(color:_pMuted,fontSize:10,height:1.7)),
+ ]));
+ Widget _metric(String label,dynamic value)=>Container(padding:const EdgeInsets.all(10),decoration:BoxDecoration(color:_pRaised,borderRadius:BorderRadius.circular(10)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(value?.toString()??'—',style:const TextStyle(color:_pWhite,fontSize:15,fontWeight:FontWeight.w700)),Text(label,style:const TextStyle(color:_pMuted,fontSize:9))]));
+}
