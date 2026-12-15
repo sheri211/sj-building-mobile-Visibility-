@@ -129,7 +129,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS "IX_RegisteredDevices_OrganizationId_ExternalD
 DO $$
 DECLARE table_name text;
 BEGIN
- FOREACH table_name IN ARRAY ARRAY['Buildings','BuildingBlocks','BuildingFloors','BuildingUnits','OrganizationMemberships','UserInvitations','ChargeRules','ChargeRuns','LedgerEntries','Assets','MaintenanceRequests','Notifications','RegisteredDevices']
+ FOREACH table_name IN ARRAY ARRAY['Buildings','BuildingBlocks','BuildingFloors','BuildingUnits','OrganizationMemberships','ChargeRules','ChargeRuns','LedgerEntries','Assets','MaintenanceRequests','Notifications','RegisteredDevices']
  LOOP
   EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY',table_name);
   EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY',table_name);
