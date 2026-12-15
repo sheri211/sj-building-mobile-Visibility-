@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using SJ.Building.Api.Domain;
 using SJ.Building.Api.Infrastructure;
@@ -8,7 +9,7 @@ public static class BuildingEndpoints {
  public sealed record FloorInput(string Name,int FloorNumber,Guid? BlockId);
  public sealed record UnitInput(string UnitNumber,decimal AreaSquareMeters,int OccupantCount);
  public static IEndpointRouteBuilder MapBuildingEndpoints(this IEndpointRouteBuilder app){
- var g=app.MapGroup("/api/v1").RequireAuthorization().WithTags("Buildings");
+ var g=app.MapGroup("/api/v1").RequireAuthorization().WithTags("Buildings").RequireRateLimiting("public-api");
  g.MapGet("/buildings",async(ICurrentTenant t,AppDbContext db)=>t.OrganizationId is not Guid org?Results.Forbid():Results.Ok(await db.Buildings.AsNoTracking().Where(x=>x.OrganizationId==org&&x.IsActive).OrderBy(x=>x.Name).ToListAsync()));.RequireAuthorization(p=>p.RequireRole(Roles.Manager,Roles.Accountant,Roles.Facilities,Roles.Guard,Roles.CompanyAdmin,Roles.SuperAdmin));
  g.MapPost("/buildings",async(BuildingInput input,ICurrentTenant t,AppDbContext db)=>{if(!CanManage(t))return Results.Forbid();if(t.OrganizationId is not Guid org)return Results.Forbid();if(string.IsNullOrWhiteSpace(input.Name)||string.IsNullOrWhiteSpace(input.Address))return Results.BadRequest();var b=new SJ.Building.Api.Domain.Building{OrganizationId=org,Name=input.Name.Trim(),Address=input.Address.Trim(),TimeZone=input.TimeZone};db.Buildings.Add(b);await db.SaveChangesAsync();return Results.Created($"/api/v1/buildings/{b.Id}",b);}).RequireAuthorization(p=>p.RequireRole(Roles.Manager,Roles.CompanyAdmin,Roles.SuperAdmin));
  g.MapPost("/buildings/{buildingId:guid}/blocks",async(Guid buildingId,BlockInput input,ICurrentTenant t,AppDbContext db)=>{if(t.OrganizationId is not Guid org)return Results.Forbid();if(!await db.Buildings.AnyAsync(x=>x.Id==buildingId&&x.OrganizationId==org))return Results.NotFound();var item=new BuildingBlock{OrganizationId=org,BuildingId=buildingId,Name=input.Name.Trim(),SortOrder=input.SortOrder};db.BuildingBlocks.Add(item);await db.SaveChangesAsync();return Results.Created($"/api/v1/blocks/{item.Id}",item);}).RequireAuthorization(p=>p.RequireRole(Roles.Manager,Roles.CompanyAdmin,Roles.SuperAdmin));
