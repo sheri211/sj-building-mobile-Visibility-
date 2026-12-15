@@ -19,6 +19,7 @@ public static class AuthEndpoints {
  if(user is null||user.IsPlatformDisabled)return Results.Unauthorized();
  var passwordResult=await signIn.CheckPasswordSignInAsync(user,input.Password,true);
  if(!passwordResult.Succeeded)return Results.Unauthorized();
+ await using var tenantSession=await PostgresTenantSession.BeginAsync(db,input.OrganizationId,false);
  var membership=await db.OrganizationMemberships.AsNoTracking().SingleOrDefaultAsync(x=>x.UserId==user.Id&&x.OrganizationId==input.OrganizationId&&x.IsActive);
  if(membership is null)return Results.Forbid();
  if(!await db.Organizations.AnyAsync(x=>x.Id==input.OrganizationId&&x.IsActive))return Results.Forbid();
@@ -40,6 +41,7 @@ public static class AuthEndpoints {
  var hash=Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(input.Token)));
  var invite=await db.UserInvitations.SingleOrDefaultAsync(x=>x.TokenHash==hash&&x.AcceptedAt==null&&x.ExpiresAt>DateTimeOffset.UtcNow);
  if(invite is null)return Results.BadRequest(new{error="دعوت‌نامه نامعتبر یا منقضی شده است."});
+ await using var tenantSession=await PostgresTenantSession.BeginAsync(db,invite.OrganizationId,false);
  if(await users.FindByEmailAsync(invite.Email)is not null||await users.FindByNameAsync(input.UserName)is not null)return Results.Conflict(new{error="ایمیل یا نام کاربری قبلاً ثبت شده است."});
  await using var tx=await db.Database.BeginTransactionAsync();
  var user=new AppUser{UserName=input.UserName.Trim(),Email=invite.Email,EmailConfirmed=false,DisplayName=input.DisplayName.Trim()};
