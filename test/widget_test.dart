@@ -1,7 +1,4 @@
-import 'dart:io';
-import 'dart:ui' show ImageByteFormat, Size;
-import 'package:flutter/rendering.dart';
-import 'package:flutter/widgets.dart' show GlobalKey, RepaintBoundary;
+import 'dart:ui' show Size;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sj_building/main.dart';
 
@@ -29,12 +26,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('دفتر مالی ساختمان'), findsOneWidget);
   });
+
   testWidgets('main navigation stays free of layout overflow at phone, tablet and desktop widths', (tester) async {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     tester.view.devicePixelRatio = 1;
-    final evidenceDir = Platform.environment['UI_EVIDENCE_DIR'];
-    final repaintKey = GlobalKey();
 
     for (final size in const [
       Size(320, 720),
@@ -44,9 +40,7 @@ void main() {
       Size(1440, 900),
     ]) {
       tester.view.physicalSize = size;
-      await tester.pumpWidget(
-        RepaintBoundary(key: repaintKey, child: const SJBuildingApp()),
-      );
+      await tester.pumpWidget(const SJBuildingApp());
       await tester.pumpAndSettle();
 
       expect(find.text('SJ BUILDING'), findsOneWidget, reason: 'AppBar at $size');
@@ -57,23 +51,6 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull, reason: '$destination at $size');
       }
-
-      if (evidenceDir != null && (size.width == 390 || size.width == 1440)) {
-        await tester.tap(find.text('خانه').last);
-        await tester.pumpAndSettle();
-        final boundary = tester.renderObject<RenderRepaintBoundary>(
-          find.byKey(repaintKey),
-        );
-        await tester.runAsync(() async {
-          final image = await boundary.toImage(pixelRatio: 1.0);
-          final bytes = await image.toByteData(format: ImageByteFormat.png);
-          final file = File('$evidenceDir/sj-building-${size.width.toInt()}.png');
-          await file.parent.create(recursive: true);
-          await file.writeAsBytes(bytes!.buffer.asUint8List());
-          image.dispose();
-        });
-      }
     }
   });
-
 }
