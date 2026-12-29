@@ -64,12 +64,14 @@ void main() {
         final boundary = tester.renderObject<RenderRepaintBoundary>(
           find.byKey(repaintKey),
         );
-        final image = await boundary.toImage(pixelRatio: 1.0);
-        final bytes = await image.toByteData(format: ImageByteFormat.png);
-        final file = File('$evidenceDir/sj-building-${size.width.toInt()}.png');
-        await file.parent.create(recursive: true);
-        await file.writeAsBytes(bytes!.buffer.asUint8List());
-        image.dispose();
+        await tester.runAsync(() async {
+          final image = await boundary.toImage(pixelRatio: 1.0);
+          final bytes = await image.toByteData(format: ImageByteFormat.png);
+          final file = File('$evidenceDir/sj-building-${size.width.toInt()}.png');
+          await file.parent.create(recursive: true);
+          await file.writeAsBytes(bytes!.buffer.asUint8List());
+          image.dispose();
+        });
       }
     }
   });
