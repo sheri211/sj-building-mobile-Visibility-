@@ -25,4 +25,31 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('دفتر مالی ساختمان'), findsOneWidget);
   });
+  testWidgets('main navigation stays free of layout overflow at phone, tablet and desktop widths', (tester) async {
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    tester.view.devicePixelRatio = 1;
+
+    for (final size in const [
+      Size(320, 720),
+      Size(360, 800),
+      Size(390, 844),
+      Size(768, 1024),
+      Size(1440, 900),
+    ]) {
+      tester.view.physicalSize = size;
+      await tester.pumpWidget(const SJBuildingApp());
+      await tester.pumpAndSettle();
+
+      expect(find.text('SJ BUILDING'), findsOneWidget, reason: 'AppBar at $size');
+      expect(tester.takeException(), isNull, reason: 'Initial screen at $size');
+
+      for (final destination in ['خانه', 'خدمات', 'پیشرفته', 'مالی', 'حساب من']) {
+        await tester.tap(find.text(destination).last);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: '$destination at $size');
+      }
+    }
+  });
+
 }
