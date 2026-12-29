@@ -199,7 +199,7 @@ class AdvancedPage extends StatelessWidget {
         child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Icon(Icons.info_outline, color: silver, size: 20),
           SizedBox(width: 10),
-          Expanded(child: Text('این صفحه کاتالوگ امکانات محصول است. گزینه‌های نمایش‌داده‌شده تا زمان اتصال سرویس، سخت‌افزار و آزمون مربوطه فعال عملیاتی محسوب نمی‌شوند.', style: TextStyle(color: muted, fontSize: 11, height: 1.8))),
+          Expanded(child: Text('این صفحه کاتالوگ امکانات محصول است. گزینه‌های نمایش‌داده‌شده تا زمان اتصال سرویس، سخت‌افزار و آزمون مربوطه فعال عملیاتی محسوب نمی‌شوند.', style: TextStyle(color: muted, fontSize: 12, height: 1.8))),
         ]),
       ),
       const SizedBox(height: 18),
@@ -299,7 +299,7 @@ class Metric extends StatelessWidget {
       const SizedBox(height: 13),
       Text(value, style: const TextStyle(color: white, fontSize: 22, fontWeight: FontWeight.w700)),
       const SizedBox(height: 3),
-      Text(label, style: const TextStyle(color: muted, fontSize: 11)),
+      Text(label, style: const TextStyle(color: muted, fontSize: 12)),
     ]),
   );
 }
@@ -312,7 +312,7 @@ class Heading extends StatelessWidget {
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
     Text(title, style: const TextStyle(color: white, fontSize: 16, fontWeight: FontWeight.w700)),
     const SizedBox(height: 5),
-    Text(subtitle, style: const TextStyle(color: muted, fontSize: 11)),
+    Text(subtitle, style: const TextStyle(color: muted, fontSize: 12)),
   ]);
 }
 
@@ -346,10 +346,10 @@ class ServiceTile extends StatelessWidget {
           ),
           const SizedBox(width: 11),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-            Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: white, fontSize: compact ? 11 : 13, fontWeight: FontWeight.w600)),
+            Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: white, fontSize: compact ? 12 : 13, fontWeight: FontWeight.w600)),
             if (!compact) ...[
               const SizedBox(height: 4),
-              Text(item.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: muted, fontSize: 10)),
+              Text(item.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: muted, fontSize: 12)),
             ],
           ])),
           if (!compact) const Icon(Icons.chevron_left, color: muted, size: 19),
@@ -373,7 +373,7 @@ class EmptyCard extends StatelessWidget {
       const SizedBox(height: 13),
       Text(title, style: const TextStyle(color: white, fontWeight: FontWeight.w700, fontSize: 14)),
       const SizedBox(height: 7),
-      Text(body, style: const TextStyle(color: muted, height: 1.9, fontSize: 11)),
+      Text(body, style: const TextStyle(color: muted, height: 1.9, fontSize: 12)),
     ]),
   );
 }
@@ -387,7 +387,7 @@ class Notice extends StatelessWidget {
     child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Icon(Icons.info_outline, color: silver, size: 20),
       SizedBox(width: 12),
-      Expanded(child: Text('این نسخه پوسته اولیه اپلیکیشن است. اطلاعات واقعی ساختمان، پرداخت‌ها و درخواست‌ها پس از راه‌اندازی امن سرویس و اتصال حساب کاربری نمایش داده می‌شوند.', style: TextStyle(color: muted, fontSize: 11, height: 1.9))),
+      Expanded(child: Text('این نسخه پوسته اولیه اپلیکیشن است. اطلاعات واقعی ساختمان، پرداخت‌ها و درخواست‌ها پس از راه‌اندازی امن سرویس و اتصال حساب کاربری نمایش داده می‌شوند.', style: TextStyle(color: muted, fontSize: 12, height: 1.9))),
     ]),
   );
 }
@@ -395,7 +395,7 @@ class Notice extends StatelessWidget {
 Widget tag(String text) => Container(
   padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
   decoration: BoxDecoration(color: const Color(0xFF353C41), borderRadius: BorderRadius.circular(30), border: Border.all(color: const Color(0xFF596168))),
-  child: Text(text, style: const TextStyle(color: white, fontSize: 9, fontWeight: FontWeight.w600)),
+  child: Text(text, style: const TextStyle(color: white, fontSize: 11, fontWeight: FontWeight.w600)),
 );
 
 void info(BuildContext context, String title, String message) {
